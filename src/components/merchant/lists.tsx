@@ -1,0 +1,386 @@
+"use client";
+import { useRef, useState } from 'react';
+import { acceptInvitation, switchBusiness } from '@/lib/actions';
+import Link from "next/link";
+import { merchantUrl } from "@/lib/navigation";
+import { useRouter } from "next/navigation";
+import type { MerchantData, Order } from "@/lib/domain/types";
+import { PAGE_SIZE } from "@/lib/domain/schemas";
+import { EmptyState, Message, inputClass } from "@/components/ui/feedback";
+import { Card, Icon, StatusBadge, PayBadge, fmt, fmtK, timeAgo } from "./ui";
+export { merchantUrl } from "@/lib/navigation";
+export function Pagination({ data }: { data: MerchantData }) {
+  if (data.count <= PAGE_SIZE && data.page === 1) return null;
+  const params = {
+    q: data.query,
+    status: data.status,
+    ...(data.customer ? { id: data.customer.id } : {})
+  };
+  return (
+    <nav
+      aria-label="Pagination"
+      className="flex items-center justify-between px-4 py-5 text-sm"
+    >
+      <span>
+        {data.page > 1 && (
+          <Link
+            className="text-primary"
+            href={merchantUrl(data.view, { ...params, page: data.page - 1 })}
+          >
+            ← Previous
+          </Link>
+        )}
+      </span>
+      <span>
+        Page {data.page} of {Math.max(1, Math.ceil(data.count / PAGE_SIZE))}
+      </span>
+      <span>
+        {data.page * PAGE_SIZE < data.count && (
+          <Link
+            className="text-primary"
+            href={merchantUrl(data.view, { ...params, page: data.page + 1 })}
+          >
+            Next →
+          </Link>
+        )}
+      </span>
+    </nav>
+  );
+}
+export function Search({
+  data,
+  placeholder = "Search"
+}: {
+  data: MerchantData;
+  placeholder?: string;
+}) {
+  const router = useRouter();
+  return (
+    <form
+      key={`${data.view}:${data.query}`}
+      className="flex gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        router.push(
+          merchantUrl(data.view, {
+            q: String(f.get("q") ?? ""),
+            status: data.status
+          })
+        );
+      }}
+    >
+      <input
+        name="q"
+        aria-label={placeholder}
+        defaultValue={data.query}
+        placeholder={placeholder}
+        maxLength={100}
+        className={inputClass}
+      />
+      <button className="px-3 text-primary font-semibold">Search</button>
+    </form>
+  );
+}
+export function OrderCards({ orders }: { orders: Order[] }) {
+  return (
+    <div className="space-y-2">
+      {orders.map((o) => (
+        <Link
+          className="block"
+          key={o.id}
+          href={merchantUrl("order-detail", { id: o.id })}
+        >
+          <Card>
+            <div className="flex justify-between items-start">
+              <div>
+                <p className="font-semibold">{o.customer.name}</p>
+                <p className="text-xs text-ink-secondary mt-1">
+                  {o.number} · {timeAgo(o.createdAt)}
+                </p>
+              </div>
+              <p className="font-bold tabular">{fmt(o.total)}</p>
+            </div>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <StatusBadge status={o.status} />
+              <PayBadge status={o.paymentStatus} />
+              {o.simulated && (
+                <span className="text-xs text-warning">Simulation</span>
+              )}
+            </div>
+          </Card>
+        </Link>
+      ))}
+    </div>
+  );
+}
+export function HomeScreen({ data }: { data: MerchantData }) {
+  return (
+    <div className="px-4 pt-12 space-y-5">
+      <header className="flex items-start justify-between">
+        <div>
+          <p className="text-sm text-ink-secondary">
+            {new Intl.DateTimeFormat("en-NG", {
+              dateStyle: "medium",
+              timeZone: data.preferences.timezone
+            }).format(new Date())}
+          </p>
+          <h1 className="text-2xl font-bold mt-1">
+            Hello, {data.business.name}
+          </h1>
+        </div>
+        <Link
+          aria-label="Notifications"
+          href={merchantUrl("notifications")}
+          className="p-3 border border-border bg-surface rounded-full"
+        >
+          <Icon.Bell />
+        </Link>
+      </header>
+      <Card className="!bg-primary !text-white !p-5 !border-0">
+        <p className="text-sm opacity-85">Today’s revenue</p>
+        <p className="text-3xl font-bold tabular my-2">
+          {fmtK(data.stats.revenue)}
+        </p>
+        <p className="text-sm opacity-85">
+          {data.stats.paid_count} paid orders · {data.stats.order_count} new
+          orders
+        </p>
+      </Card>
+      {data.stats.simulated_total > 0 && (
+        <p className="text-xs text-warning bg-warning-soft rounded-xl p-3">
+          Simulated today: {fmt(data.stats.simulated_total)}. Excluded from
+          revenue; no money moved.
+        </p>
+      )}
+      {data.attentionOrders.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-semibold flex items-center gap-2"><Icon.Alert /> Needs Attention</h2>
+          <OrderCards orders={data.attentionOrders} />
+        </section>
+      )}
+      <div className="flex justify-between items-center">
+        <h2 className="font-semibold">Recent orders</h2>
+        <Link className="text-sm text-primary" href={merchantUrl("orders")}>
+          View all
+        </Link>
+      </div>
+      {data.orders.length ? (
+        <OrderCards orders={data.orders} />
+      ) : (
+        <EmptyState
+          title="Your first order starts here"
+          description="Add a customer and their items to get things moving."
+          href={merchantUrl("new-order-customer")}
+          action="Create first order"
+        />
+      )}
+    </div>
+  );
+}
+export function OrdersScreen({ data }: { data: MerchantData }) {
+  return (
+    <div className="px-4 pt-12 space-y-4">
+      <h1 className="text-2xl font-bold">Orders</h1>
+      <Search data={data} placeholder="Customer name prefix or order number" />
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {[
+          "all",
+          "awaiting_payment",
+          "processing",
+          "ready",
+          "out_for_delivery",
+          "delivered",
+          "cancelled"
+        ].map((s) => (
+          <Link
+            key={s}
+            href={merchantUrl("orders", { status: s, q: data.query })}
+            className={`whitespace-nowrap text-sm px-3 py-2 rounded-xl border ${data.status === s ? "bg-primary text-white border-primary" : "bg-surface border-border"}`}
+          >
+            {s === "all" ? "All" : s.replaceAll("_", " ")}
+          </Link>
+        ))}
+      </div>
+      {data.orders.length ? (
+        <OrderCards orders={data.orders} />
+      ) : (
+        <EmptyState
+          title={
+            data.query || data.status !== "all"
+              ? "No matching orders"
+              : "No orders yet"
+          }
+          description={
+            data.query || data.status !== "all"
+              ? "Try another search or choose All."
+              : "Create an order to track payment and delivery."
+          }
+          href={merchantUrl("new-order-customer")}
+          action="Create order"
+        />
+      )}
+    </div>
+  );
+}
+export function CustomersScreen({ data }: { data: MerchantData }) {
+  return (
+    <div className="px-4 pt-12 space-y-4">
+      <h1 className="text-2xl font-bold">Customers</h1>
+      <Search data={data} placeholder="Name or phone prefix" />
+      {data.customers.length ? (
+        <div className="space-y-2">
+          {data.customers.map((c) => (
+            <Link
+              key={c.id}
+              href={merchantUrl("customer-detail", { id: c.id })}
+              className="block"
+            >
+              <Card>
+                <div className="flex justify-between">
+                  <div>
+                    <p className="font-semibold">{c.name}</p>
+                    <p className="text-xs text-ink-secondary mt-1">{c.phone}</p>
+                  </div>
+                  <Icon.ChevronRight />
+                </div>
+                <p className="text-xs text-ink-secondary mt-3">
+                  {c.orderCount} orders · {fmt(c.totalSpent)} spent (real
+                  payments)
+                </p>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title={data.query ? "No matching customers" : "No customers yet"}
+          description={
+            data.query
+              ? "Try a different name or phone number."
+              : "Add your first customer below or when creating an order."
+          }
+        />
+      )}
+    </div>
+  );
+}
+export function MoreScreen({
+  data,
+  onSignOut
+}: {
+  data: MerchantData;
+  onSignOut: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const lock = useRef(false);
+  async function choose(id: string, invitation = false) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await (invitation ? acceptInvitation(id) : switchBusiness(id));
+      if (result.ok) window.location.replace("/merchant");
+      else setError(result.error!);
+    } catch {
+      setError("Couldn’t switch business. Please try again.");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  const sections = [
+    {
+      title: "Business",
+      items: [
+        [
+          "Business Settings",
+          "Name, phone, what you sell",
+          "settings-business"
+        ],
+        ["Team Members", "Roles & invitations", "settings-team"],
+        ["Expenses", "Track business spending", "expenses"],
+        ["Payments", "Requests & simulated payments", "payments"],
+        ["Activity", "Order and payment updates", "notifications"]
+      ]
+    },
+    {
+      title: "Account",
+      items: [
+        ["Privacy & Security", "Your data and exports", "settings-privacy"],
+        ["App Settings", "Notifications, timezone", "settings-app"]
+      ]
+    }
+  ];
+  return (
+    <div className="px-4 pt-12 space-y-5">
+      <Card>
+        <div className="flex gap-4 items-center">
+          <div className="w-12 h-12 rounded-full bg-primary-soft text-primary font-bold flex items-center justify-center">
+            {data.business.name.slice(0, 1)}
+          </div>
+          <div className="min-w-0">
+            <h1 className="font-bold">{data.business.name}</h1>
+            <p className="text-sm text-ink-secondary break-all">{data.email}</p>
+            <p className="text-xs text-primary capitalize">{data.role}</p>
+          </div>
+        </div>
+      </Card>
+      {error && <Message error>{error}</Message>}
+      {data.businesses.length > 1 && (
+        <label className="block text-sm">
+          Switch business
+          <select disabled={busy} value={data.business.id} onChange={e => void choose(e.target.value)} className={`${inputClass} mt-2`}>
+            {data.businesses.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        </label>
+      )}
+      {data.pendingInvitations.map(i => (
+        <Card key={i.id}>
+          <p className="font-semibold">Invitation to {i.business_name}</p>
+          <p className="text-xs text-ink-secondary my-2">Join as {i.role}</p>
+          <button disabled={busy} className="text-primary text-sm font-semibold" onClick={() => void choose(i.id, true)}>{busy ? "Joining…" : "Accept invitation"}</button>
+        </Card>
+      ))}
+      {sections.map((s) => (
+        <section key={s.title}>
+          <h2 className="text-xs font-semibold text-ink-secondary uppercase tracking-wide mb-2">
+            {s.title}
+          </h2>
+          <div className="space-y-2">
+            {s.items.map(([title, sub, view]) => (
+              <Link prefetch={true} key={view} href={merchantUrl(view)} className="block">
+                <Card>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <p className="font-medium text-sm">{title}</p>
+                      <p className="text-xs text-ink-secondary">{sub}</p>
+                    </div>
+                    <Icon.ChevronRight />
+                  </div>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+      <Card>
+        <p className="font-semibold text-sm">Install the app</p>
+        <p className="text-xs text-ink-secondary mt-2">
+          Use your browser’s “Add to Home Screen” option for quick access.
+        </p>
+      </Card>
+      <button
+        onClick={onSignOut}
+        className="w-full p-4 text-danger bg-danger-soft rounded-2xl border border-border font-medium text-sm"
+      >
+        Sign out
+      </button>
+      <p className="text-center text-xs text-ink-secondary">
+        Markit · Built for Nigerian merchants
+      </p>
+    </div>
+  );
+}
