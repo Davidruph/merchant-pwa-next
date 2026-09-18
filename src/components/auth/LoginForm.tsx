@@ -1,8 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { emailSchema, otpSchema } from "@/lib/domain/schemas";
 import { Field, Message, buttonClass } from "@/components/ui/feedback";
+import GoogleSignInButton from "./GoogleSignInButton";
 export default function LoginForm({
   enabled,
   google,
@@ -101,13 +103,13 @@ export default function LoginForm({
     }
   }
   return (
-    <main className="max-w-[430px] mx-auto min-h-screen px-6 pt-20 pb-10 space-y-6">
+    <main className="max-w-[480px] mx-auto min-h-screen sm:min-h-0 sm:my-16 sm:rounded-3xl sm:border sm:border-border sm:bg-surface sm:shadow-sm px-6 sm:px-10 pt-12 pb-10 space-y-6">
       <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center font-bold">
-        M
+        K
       </div>
       <div>
         <h1 className="text-3xl font-bold mb-2">
-          {step === "email" ? "Welcome back" : "Enter your code"}
+          {step === "email" ? "Welcome to Kanti" : "Enter your code"}
         </h1>
         <p className="text-ink-secondary">
           {step === "email"
@@ -184,15 +186,10 @@ export default function LoginForm({
         </div>
       ) : (
         google && (
-          <button
-            className={`${buttonClass} w-full !bg-surface !text-ink border border-border`}
-            disabled={busy || !enabled}
-            onClick={() => void run("google")}
-          >
-            Continue with Google
-          </button>
+          <GoogleSignInButton disabled={busy || !enabled} onClick={() => void run("google")} />
         )
       )}
+      <p className="text-xs leading-relaxed text-ink-secondary">After signing in, you’ll be asked to accept our <Link href="/terms" className="text-primary underline">Terms & conditions</Link> and acknowledge our <Link href="/privacy" className="text-primary underline">Privacy notice</Link> before your first visit to the workspace.</p>
     </main>
   );
 }

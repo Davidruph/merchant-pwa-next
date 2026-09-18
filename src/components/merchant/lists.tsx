@@ -1,6 +1,7 @@
 "use client";
-import { useRef, useState } from 'react';
-import { acceptInvitation, switchBusiness } from '@/lib/actions';
+import { PrivacySettingsButton } from "@/components/legal/PrivacyControls";
+import { useEffect, useRef, useState } from "react";
+import { acceptInvitation, switchBusiness } from "@/lib/actions";
 import Link from "next/link";
 import { merchantUrl } from "@/lib/navigation";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ import { PAGE_SIZE } from "@/lib/domain/schemas";
 import { EmptyState, Message, inputClass } from "@/components/ui/feedback";
 import { Card, Icon, StatusBadge, PayBadge, fmt, fmtK, timeAgo } from "./ui";
 export { merchantUrl } from "@/lib/navigation";
+
 export function Pagination({ data }: { data: MerchantData }) {
   if (data.count <= PAGE_SIZE && data.page === 1) return null;
   const params = {
@@ -58,10 +60,12 @@ export function Search({
   return (
     <form
       key={`${data.view}:${data.query}`}
-      className="flex gap-2"
+      className="flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
+
         const f = new FormData(e.currentTarget);
+
         router.push(
           merchantUrl(data.view, {
             q: String(f.get("q") ?? ""),
@@ -76,15 +80,21 @@ export function Search({
         defaultValue={data.query}
         placeholder={placeholder}
         maxLength={100}
-        className={inputClass}
+        className={`${inputClass} min-w-0 flex-1`}
       />
-      <button className="px-3 text-primary font-semibold">Search</button>
+
+      <button
+        type="submit"
+        className="shrink-0 whitespace-nowrap rounded-full border px-4 py-2 font-semibold text-primary"
+      >
+        Search
+      </button>
     </form>
   );
 }
 export function OrderCards({ orders }: { orders: Order[] }) {
   return (
-    <div className="space-y-2">
+    <div className="grid gap-3 md:grid-cols-2">
       {orders.map((o) => (
         <Link
           className="block"
@@ -114,17 +124,45 @@ export function OrderCards({ orders }: { orders: Order[] }) {
     </div>
   );
 }
+
+function formatCurrentDate(timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone
+  }).formatToParts(new Date());
+
+  const day = parts.find((part) => part.type === "day")?.value ?? "";
+  const month = parts.find((part) => part.type === "month")?.value ?? "";
+  const year = parts.find((part) => part.type === "year")?.value ?? "";
+
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ];
+
+  return `${day} ${months[Number(month) - 1]} ${year}`;
+}
+
 export function HomeScreen({ data }: { data: MerchantData }) {
+  const date = formatCurrentDate(data.preferences.timezone);
+
   return (
     <div className="px-4 pt-12 space-y-5">
       <header className="flex items-start justify-between">
         <div>
-          <p className="text-sm text-ink-secondary">
-            {new Intl.DateTimeFormat("en-NG", {
-              dateStyle: "medium",
-              timeZone: data.preferences.timezone
-            }).format(new Date())}
-          </p>
+          <p className="text-sm text-ink-secondary">{date}</p>
           <h1 className="text-2xl font-bold mt-1">
             Hello, {data.business.name}
           </h1>
@@ -155,7 +193,9 @@ export function HomeScreen({ data }: { data: MerchantData }) {
       )}
       {data.attentionOrders.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-semibold flex items-center gap-2"><Icon.Alert /> Needs Attention</h2>
+          <h2 className="font-semibold flex items-center gap-2">
+            <Icon.Alert /> Needs Attention
+          </h2>
           <OrderCards orders={data.attentionOrders} />
         </section>
       )}
@@ -229,7 +269,7 @@ export function CustomersScreen({ data }: { data: MerchantData }) {
       <h1 className="text-2xl font-bold">Customers</h1>
       <Search data={data} placeholder="Name or phone prefix" />
       {data.customers.length ? (
-        <div className="space-y-2">
+        <div className="grid gap-3 md:grid-cols-2">
           {data.customers.map((c) => (
             <Link
               key={c.id}
@@ -281,7 +321,9 @@ export function MoreScreen({
     setBusy(true);
     setError("");
     try {
-      const result = await (invitation ? acceptInvitation(id) : switchBusiness(id));
+      const result = await (invitation
+        ? acceptInvitation(id)
+        : switchBusiness(id));
       if (result.ok) window.location.replace("/merchant");
       else setError(result.error!);
     } catch {
@@ -302,6 +344,9 @@ export function MoreScreen({
         ],
         ["Team Members", "Roles & invitations", "settings-team"],
         ["Expenses", "Track business spending", "expenses"],
+        ...(data.role !== "staff"
+          ? [["Analytics", "Trends, products & spending", "analytics"]]
+          : []),
         ["Payments", "Requests & simulated payments", "payments"],
         ["Activity", "Order and payment updates", "notifications"]
       ]
@@ -332,16 +377,31 @@ export function MoreScreen({
       {data.businesses.length > 1 && (
         <label className="block text-sm">
           Switch business
-          <select disabled={busy} value={data.business.id} onChange={e => void choose(e.target.value)} className={`${inputClass} mt-2`}>
-            {data.businesses.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+          <select
+            disabled={busy}
+            value={data.business.id}
+            onChange={(e) => void choose(e.target.value)}
+            className={`${inputClass} mt-2`}
+          >
+            {data.businesses.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
           </select>
         </label>
       )}
-      {data.pendingInvitations.map(i => (
+      {data.pendingInvitations.map((i) => (
         <Card key={i.id}>
           <p className="font-semibold">Invitation to {i.business_name}</p>
           <p className="text-xs text-ink-secondary my-2">Join as {i.role}</p>
-          <button disabled={busy} className="text-primary text-sm font-semibold" onClick={() => void choose(i.id, true)}>{busy ? "Joining…" : "Accept invitation"}</button>
+          <button
+            disabled={busy}
+            className="text-primary text-sm font-semibold"
+            onClick={() => void choose(i.id, true)}
+          >
+            {busy ? "Joining…" : "Accept invitation"}
+          </button>
         </Card>
       ))}
       {sections.map((s) => (
@@ -349,9 +409,14 @@ export function MoreScreen({
           <h2 className="text-xs font-semibold text-ink-secondary uppercase tracking-wide mb-2">
             {s.title}
           </h2>
-          <div className="space-y-2">
+          <div className="grid gap-3 md:grid-cols-2">
             {s.items.map(([title, sub, view]) => (
-              <Link prefetch={true} key={view} href={merchantUrl(view)} className="block">
+              <Link
+                prefetch={true}
+                key={view}
+                href={merchantUrl(view)}
+                className="block"
+              >
                 <Card>
                   <div className="flex justify-between items-center">
                     <div>
@@ -378,8 +443,16 @@ export function MoreScreen({
       >
         Sign out
       </button>
+      <nav
+        aria-label="Legal"
+        className="flex flex-wrap items-center justify-center gap-4 text-xs"
+      >
+        <Link href="/terms">Terms & conditions</Link>
+        <Link href="/privacy">Privacy notice</Link>
+        <PrivacySettingsButton />
+      </nav>
       <p className="text-center text-xs text-ink-secondary">
-        Markit · Built for Nigerian merchants
+        Kanti · Built for Nigerian merchants
       </p>
     </div>
   );

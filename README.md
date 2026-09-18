@@ -1,4 +1,4 @@
-# Markit merchant app
+# Kanti merchant app
 
 Next.js 16, React 19, Supabase Auth/PostgreSQL, Tailwind, and the app's existing custom UI. No shadcn or global state library is installed.
 
@@ -7,7 +7,7 @@ Next.js 16, React 19, Supabase Auth/PostgreSQL, Tailwind, and the app's existing
 1. Create a **fresh Supabase project**.
 2. Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the project's Connect dialog / API settings. These identify the project; RLS and verified user sessions authorize access. Do not add a service-role key to the browser or commit `.env.local`.
 3. Apply every file in `supabase/migrations/` in filename order using the Supabase SQL editor, or use the Supabase CLI (`supabase link --project-ref YOUR_PROJECT_REF`, then `supabase db push`). CLI authentication/database credentials are separate from app environment variables. No remote migrations have been applied by this implementation.
-4. In Supabase Authentication, enable email sign-in. Paste `supabase/templates/email-otp.html` into both the **Confirm signup** and **Magic Link** email templates, with subject **Your Markit verification code**. The template displays `{{ .Token }}` instead of a confirmation link, covering first-time verification and returning-user sign-in. Saving this file locally does not update hosted Supabase templates; save both templates in the dashboard and request a fresh code. The UI accepts Supabase's configurable 6–10 digit codes. Keep Supabase rate limits enabled. Set a suitable OTP expiration in the provider settings.
+4. In Supabase Authentication, enable email sign-in. Paste `supabase/templates/email-otp.html` into both the **Confirm signup** and **Magic Link** email templates, with subject **Your Kanti verification code**. The template displays `{{ .Token }}` instead of a confirmation link, covering first-time verification and returning-user sign-in. Saving this file locally does not update hosted Supabase templates; save both templates in the dashboard and request a fresh code. The UI accepts Supabase's configurable 6–10 digit codes. Keep Supabase rate limits enabled. Set a suitable OTP expiration in the provider settings.
 5. Configure custom SMTP in Supabase Authentication for production email delivery. Get the host, port, username/password, and verified sender from your email provider. SMTP secrets belong in Supabase, not in this app.
 6. Set Supabase's Site URL to your deployed app origin. Allow `http://localhost:3000/auth/callback` for development and `https://YOUR_DOMAIN/auth/callback` for production. Use exact production redirect URLs.
 7. Optional Google: create OAuth web credentials in Google Cloud, add the Supabase callback URL displayed in its Google provider configuration, and enter the Google client ID/secret **in Supabase**. Enable that provider, then set `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true` and restart/rebuild. Google returns directly to session routing, never through the email OTP form.
@@ -62,3 +62,35 @@ npm run test:http
 Tests use an isolated PostgreSQL engine (PGlite) and apply the actual migrations. Auth identity/roles are supplied by a minimal test-only `auth` schema. Tests execute RLS as `authenticated` and `anon`, checking every tenant table, cross-tenant mutation attempts, composite foreign keys, rollback, idempotency, simulated revenue exclusion, invitations/roles, and public projections. Fixtures exist only in tests; no production seed data is inserted.
 
 **Still required on the configured Supabase project:** send and verify a real email code; resend/expiry checks; Google success/cancellation; session refresh and direct navigation; apply migrations; repeat tenant isolation checks with two real users. Local database tests do not validate Supabase email delivery, OAuth provider setup, PostgREST relationship discovery, or remote infrastructure. Live email and Google sessions have not been exercised against your project.
+
+## Navigation, team access, bank accounts, and analytics (18 September)
+
+For an existing database with the initial five migrations already applied, apply only these new migrations, in order:
+
+1. `supabase/migrations/202609180001_business_accounts.sql`
+2. `supabase/migrations/202609180002_business_analytics.sql`
+
+A fresh project should apply all migrations in filename order. These changes have been tested locally; they have not been applied to the hosted project by this session.
+
+- **Navigation:** verified JWT claims replace the per-view Auth user lookup. Tenant membership is still checked on every server read, with RLS on all database operations. Independent queries run concurrently. Bottom tabs and More links prefetch; the browser router retains pages for 30 seconds. Server Actions invalidate merchant pages after writes, so no additional client refresh is needed. Back buttons use browser history within the current merchant visit, preserving filters and pagination, with safe fallbacks for direct entry. Navigation no longer disables every field or inserts a page-shifting green banner. Restart the dev server after the Next configuration change. Automatic prefetching works in production; use `npm run build -- --webpack` and `npm start` when checking navigation speed.
+- **Team invitations:** create an invitation with the teammate's exact email and choose Staff or Admin. Share the copied instructions/app URL yourself; no invitation email is sent automatically. They authenticate with that email, see “Join your team,” accept, and enter the existing business dashboard without creating a business. An existing merchant accepts from More and can switch businesses. Staff manage daily operations; admins also manage business settings/invitations. Owners control member removal and business deletion.
+- **Business account number:** optional during onboarding and editable in Business Settings. It is validated as ten digits and stored as text, retaining leading zeroes. A separate RLS-protected table restricts it to owners/admins; it is absent from public order summaries and staff payloads. This stores the number only: no bank verification, payouts, or live payment collection is implied.
+- **Business analytics:** More → Analytics is available to owners/admins. Choose 7, 30, or 90 calendar days in the saved timezone. Figures include order value/count, recorded collections, expenses, average order value, customers, order status, daily trends, leading products, and expense categories. Revenue uses payment completion dates; order metrics use order creation dates; expenses use their recorded spending date. Comparisons use the preceding equal-length period. Cancelled orders are excluded from order value/product rankings. Simulation totals are separate and never revenue. Revenue minus expenses is labeled as a recorded balance, not profit. No raw full-table datasets are downloaded for charts.
+
+The Google button uses Google's official G asset from `https://developers.google.com/static/identity/images/g-logo.png`. Google visibility still requires `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true` and provider setup in Supabase. This change does not alter OAuth configuration.
+
+## Kanti interface
+
+Signed-out visitors see the responsive Kanti landing page at `/`; signed-in visitors continue to their workspace or onboarding. Merchant screens use a desktop sidebar and mobile/tablet bottom navigation. Save confirmations can be dismissed immediately and fade after one minute; errors and payment notices stay visible. Role and timezone menus support keyboard navigation and stay anchored beneath their fields. Landing animations respect reduced-motion preferences.
+
+## Legal pages and consent
+
+Public `/terms` and `/privacy` pages are linked from the landing page, login and workspace More menu. The landing footer includes copyright and no payment simulation notice; transaction screens retain their simulation labels.
+
+Apply `supabase/migrations/202609180003_legal_acceptance.sql` before deploying. New and existing authenticated users must accept the current terms and acknowledge the privacy notice at `/legal/accept` before entering onboarding or the workspace. Google and email sign-ins share this check. Acceptance records belong to the authenticated account, use database timestamps and cannot be edited by clients; they are distinct from optional analytics permission. Declining allows sign-out.
+
+Public-page Vercel Analytics loads only after an explicit browser opt-in. Essential-only is equally available, preferences expire after 180 days, and Privacy choices allows withdrawal. Query strings, fragments, authenticated pages and public order tokens are excluded from this analytics integration. Storage failures keep optional tracking off. External Google Fonts loading was removed so merely visiting does not request remote fonts.
+
+The legal text is a draft for review by a Nigerian lawyer, not a compliance certification. At the operator’s request no operator identity, address or contact section has been published. Supply a working rights-request channel and operator details before public launch; confirm actual retention schedules, provider regions and lawful transfer safeguards, processor agreements, and any applicable NDPC obligations. These operational details cannot be established from the repository. Kanti is not represented as a registered company. No optional marketing consent is collected.
+
+When publishing materially revised terms, keep the previous text for evidence and update `LEGAL_VERSION`, the SQL version constraint, and the displayed version/date together. Existing account acceptance then requires renewal. Browser analytics choices are stored locally and are not a central auditable consent register; assess any additional consent-evidence requirements before launch.

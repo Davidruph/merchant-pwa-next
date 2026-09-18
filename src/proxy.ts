@@ -28,4 +28,4 @@ export async function proxy(request: NextRequest) {
   if (protectedRoute && !data?.claims) return loginRedirect();
   return response;
 }
-export const config = { matcher: ['/', '/login', '/onboarding', '/merchant/:path*', '/auth/:path*'] };
+export const config = { matcher: ['/', '/login', '/onboarding', '/merchant/:path*', '/auth/:path*', '/legal/:path*'] };

@@ -420,7 +420,7 @@ export function BottomNav({
     }
   ];
   return (
-    <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto bg-surface border-t border-border z-50">
+    <div className="fixed bottom-0 left-0 right-0 lg:hidden mx-auto bg-surface border-t border-border z-50">
       <div className="flex items-center">
         {tabs.slice(0, 2).map((t) => (
           <Link
@@ -460,7 +460,7 @@ export function BottomNav({
           </Link>
         ))}
       </div>
-      <div className="h-safe-area-inset-bottom" />
+      <div className="pb-[env(safe-area-inset-bottom)]" />
     </div>
   );
 }

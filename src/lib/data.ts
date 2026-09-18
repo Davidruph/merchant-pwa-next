@@ -1,65 +1,434 @@
-import 'server-only';
-import { z } from 'zod';
-import { notFound } from 'next/navigation';
-import { requireMerchant } from './auth';
-import { PAGE_SIZE, pageNumber } from './domain/schemas';
-import type { Business, Customer, MerchantData, Order, OrderStatus, PaymentStatus } from './domain/types';
-const views = new Set(['home','orders','customers','more','new-order-customer','new-order-items','new-order-fulfilment','order-detail','order-request-payment','order-arrange-delivery','customer-detail','settings-business','settings-team','settings-privacy','settings-app','expenses','payments','notifications','receipt']);
-const statuses = new Set(['awaiting_payment','processing','ready','out_for_delivery','delivered','cancelled']);
-type RawCustomer = { id: string; name: string; phone: string; order_count?: number; total_spent_kobo?: number };
-type RawOrder = { id: string; number: number; customers: RawCustomer; status: OrderStatus; payment_status: PaymentStatus; payment_simulated: boolean; subtotal_kobo: number; delivery_fee_kobo: number; total_kobo: number; fulfilment: 'delivery'|'pickup'; address: string; created_at: string; updated_at: string; order_items?: { description: string; quantity: number; unit_price_kobo: number }[]; order_status_history?: {status: string; created_at: string}[] };
-function customer(c: RawCustomer): Customer { return { id:c.id,name:c.name,phone:c.phone,orderCount:Number(c.order_count ?? 0),totalSpent:Number(c.total_spent_kobo ?? 0) }; }
-function order(o: RawOrder): Order { return { id:o.id,number:`ORD-${String(o.number).padStart(4,'0')}`,customer:customer(o.customers),status:o.status,paymentStatus:o.payment_status,simulated:o.payment_simulated,items:(o.order_items ?? []).map(i=>({description:i.description,quantity:i.quantity,unitPrice:Number(i.unit_price_kobo)})),subtotal:Number(o.subtotal_kobo),deliveryFee:Number(o.delivery_fee_kobo),total:Number(o.total_kobo),fulfilment:o.fulfilment,address:o.address,createdAt:o.created_at,updatedAt:o.updated_at,history:(o.order_status_history ?? []).sort((a,b)=>a.created_at.localeCompare(b.created_at)) }; }
-export async function loadMerchant(params: Record<string,string|string[]|undefined>): Promise<MerchantData> {
-  const { db, user, member, businessId } = await requireMerchant();
-  const view = typeof params.view === 'string' && views.has(params.view) ? params.view : 'home';
-  const page = pageNumber(params.page); const start = (page - 1) * PAGE_SIZE;
-  const query = typeof params.q === 'string' ? params.q.slice(0,100).replace(/[%_\\,().]/g,'').trim() : '';
-  const status = typeof params.status === 'string' && statuses.has(params.status) ? params.status : 'all';
-  const business = member.businesses as unknown as Business;
-  const result: MerchantData = {businesses:[],pendingInvitations:[],business,email:user.email ?? '',userId:user.id,role:member.role,view,page,count:0,query,status,attentionOrders:[],orders:[],customers:[],order:null,customer:null,expenses:[],paymentHistory:[],payments:[],notifications:[],members:[],invitations:[],preferences:{notifications:true,payment_alerts:true,order_updates:true,timezone:'Africa/Lagos'},stats:{revenue:0,paid_count:0,order_count:0,simulated_total:0}};
-  function check(error: unknown) { if(error) throw new Error('Unable to load business data. Please retry.'); }
-  if(['home','settings-app','notifications'].includes(view)) { const response=await db.from('profiles').select('preferences').eq('id',user.id).maybeSingle();check(response.error);result.preferences=response.data?.preferences ?? result.preferences; }
+import "server-only";
+import { z } from "zod";
+import { notFound } from "next/navigation";
+import { requireMerchant } from "./auth";
+import { PAGE_SIZE, pageNumber } from "./domain/schemas";
+import type {
+  Business,
+  Customer,
+  MerchantData,
+  Order,
+  OrderStatus,
+  PaymentStatus
+} from "./domain/types";
 
-  const id = typeof params.id === 'string' && z.string().uuid().safeParse(params.id).success ? params.id : null;
-  if (['home','orders','customer-detail'].includes(view)) {
-    let request = db.from('orders').select('*, customers!inner(*)', {count:'exact'}).eq('business_id',businessId).order('created_at',{ascending:false}).order('id');
-    if(view === 'customer-detail') { if(!id) notFound(); request=request.eq('customer_id',id); }
-    if(status !== 'all') request=request.eq('status',status);
-    if(query) {
-      if(/^\d+$/.test(query.replace(/^ORD-/i,''))) request=request.eq('number',Number(query.replace(/^ORD-/i,'')));
-      else request=request.ilike('customers.name',`${query}%`);
-    }
-    const response=await request.range(view==='home'?0:start,view==='home'?4:start+PAGE_SIZE-1); check(response.error);
-    result.orders=(response.data as unknown as RawOrder[]).map(order); result.count=response.count ?? 0;
+const views = new Set([
+  "home",
+  "orders",
+  "customers",
+  "more",
+  "new-order-customer",
+  "new-order-items",
+  "new-order-fulfilment",
+  "order-detail",
+  "order-request-payment",
+  "order-arrange-delivery",
+  "customer-detail",
+  "settings-business",
+  "settings-team",
+  "settings-privacy",
+  "settings-app",
+  "expenses",
+  "payments",
+  "notifications",
+  "receipt",
+  "analytics"
+]);
+const statuses = new Set([
+  "awaiting_payment",
+  "processing",
+  "ready",
+  "out_for_delivery",
+  "delivered",
+  "cancelled"
+]);
+type RawCustomer = {
+  id: string;
+  name: string;
+  phone: string;
+  order_count?: number;
+  total_spent_kobo?: number;
+};
+type RawOrder = {
+  id: string;
+  number: number;
+  customers: RawCustomer;
+  status: OrderStatus;
+  payment_status: PaymentStatus;
+  payment_simulated: boolean;
+  subtotal_kobo: number;
+  delivery_fee_kobo: number;
+  total_kobo: number;
+  fulfilment: "delivery" | "pickup";
+  address: string;
+  created_at: string;
+  updated_at: string;
+  order_items?: {
+    description: string;
+    quantity: number;
+    unit_price_kobo: number;
+  }[];
+  order_status_history?: { status: string; created_at: string }[];
+};
+function customer(c: RawCustomer): Customer {
+  return {
+    id: c.id,
+    name: c.name,
+    phone: c.phone,
+    orderCount: Number(c.order_count ?? 0),
+    totalSpent: Number(c.total_spent_kobo ?? 0)
+  };
+}
+function order(o: RawOrder): Order {
+  return {
+    id: o.id,
+    number: `ORD-${String(o.number).padStart(4, "0")}`,
+    customer: customer(o.customers),
+    status: o.status,
+    paymentStatus: o.payment_status,
+    simulated: o.payment_simulated,
+    items: (o.order_items ?? []).map((i) => ({
+      description: i.description,
+      quantity: i.quantity,
+      unitPrice: Number(i.unit_price_kobo)
+    })),
+    subtotal: Number(o.subtotal_kobo),
+    deliveryFee: Number(o.delivery_fee_kobo),
+    total: Number(o.total_kobo),
+    fulfilment: o.fulfilment,
+    address: o.address,
+    createdAt: o.created_at,
+    updatedAt: o.updated_at,
+    history: (o.order_status_history ?? []).sort((a, b) =>
+      a.created_at.localeCompare(b.created_at)
+    )
+  };
+}
+function check(error: unknown) {
+  if (error) throw new Error("Unable to load business data. Please retry.");
+}
+
+export async function loadMerchant(
+  params: Record<string, string | string[] | undefined>
+): Promise<MerchantData> {
+  const { db, user, member, businessId } = await requireMerchant();
+  const view =
+    typeof params.view === "string" && views.has(params.view)
+      ? params.view
+      : "home";
+  const page = pageNumber(params.page);
+  const start = (page - 1) * PAGE_SIZE;
+  const query =
+    typeof params.q === "string"
+      ? params.q
+          .slice(0, 100)
+          .replace(/[%_\\,().]/g, "")
+          .trim()
+      : "";
+  const status =
+    typeof params.status === "string" && statuses.has(params.status)
+      ? params.status
+      : "all";
+  const id =
+    typeof params.id === "string" &&
+    z.string().uuid().safeParse(params.id).success
+      ? params.id
+      : null;
+  const business = { ...(member.businesses as unknown as Business) };
+  const result: MerchantData = {
+    analytics: null,
+    businesses: [],
+    pendingInvitations: [],
+    business,
+    email: user.email ?? "",
+    userId: user.id,
+    role: member.role,
+    view,
+    page,
+    count: 0,
+    query,
+    status,
+    attentionOrders: [],
+    orders: [],
+    customers: [],
+    order: null,
+    customer: null,
+    expenses: [],
+    paymentHistory: [],
+    payments: [],
+    notifications: [],
+    members: [],
+    invitations: [],
+    preferences: {
+      notifications: true,
+      payment_alerts: true,
+      order_updates: true,
+      timezone: "Africa/Lagos"
+    },
+    stats: { revenue: 0, paid_count: 0, order_count: 0, simulated_total: 0 }
+  };
+  // Start independent reads together. Only timezone/preference-dependent queries wait.
+  const preferences = (async () => {
+    if (!["home", "settings-app", "notifications", "analytics"].includes(view))
+      return;
+    const response = await db
+      .from("profiles")
+      .select("preferences")
+      .eq("id", user.id)
+      .maybeSingle();
+    check(response.error);
+    result.preferences = response.data?.preferences ?? result.preferences;
+  })();
+  const jobs: Promise<void>[] = [preferences];
+  if (["home", "orders", "customer-detail"].includes(view))
+    jobs.push(
+      (async () => {
+        let request = db
+          .from("orders")
+          .select(
+            "*, customers!inner(*)",
+            view === "home" ? undefined : { count: "exact" }
+          )
+          .eq("business_id", businessId)
+          .order("created_at", { ascending: false })
+          .order("id");
+        if (view === "customer-detail") {
+          if (!id) notFound();
+          request = request.eq("customer_id", id);
+        }
+        if (status !== "all") request = request.eq("status", status);
+        if (query) {
+          if (/^\d+$/.test(query.replace(/^ORD-/i, "")))
+            request = request.eq("number", Number(query.replace(/^ORD-/i, "")));
+          else request = request.ilike("customers.name", `${query}%`);
+        }
+        const response = await request.range(
+          view === "home" ? 0 : start,
+          view === "home" ? 4 : start + PAGE_SIZE - 1
+        );
+        check(response.error);
+        result.orders = (response.data as unknown as RawOrder[]).map(order);
+        result.count = response.count ?? 0;
+      })()
+    );
+  if (["customers", "new-order-customer", "customer-detail"].includes(view))
+    jobs.push(
+      (async () => {
+        let request = db
+          .from("customer_summaries")
+          .select("*", { count: "exact" })
+          .eq("business_id", businessId)
+          .order("created_at", { ascending: false })
+          .order("id");
+        if (view === "customer-detail") {
+          if (!id) notFound();
+          request = request.eq("id", id);
+        }
+        if (query)
+          request = request.or(`name.ilike.${query}%,phone.ilike.${query}%`);
+        const response = await request.range(
+          view === "customer-detail" ? 0 : start,
+          view === "customer-detail" ? 0 : start + PAGE_SIZE - 1
+        );
+        check(response.error);
+        result.customers = (response.data as RawCustomer[]).map(customer);
+        if (view === "customer-detail") {
+          result.customer = result.customers[0] ?? null;
+          if (!result.customer) notFound();
+        } else result.count = response.count ?? 0;
+      })()
+    );
+  if (
+    [
+      "order-detail",
+      "order-request-payment",
+      "order-arrange-delivery",
+      "receipt"
+    ].includes(view)
+  )
+    jobs.push(
+      (async () => {
+        if (!id) notFound();
+        const response = await db
+          .from("orders")
+          .select("*,customers(*),order_items(*),order_status_history(*)")
+          .eq("business_id", businessId)
+          .eq("id", id)
+          .maybeSingle();
+        check(response.error);
+        if (!response.data) notFound();
+        result.order = order(response.data as unknown as RawOrder);
+      })()
+    );
+  if (view === "home") {
+    jobs.push(
+      (async () => {
+        await preferences;
+        const response = await db.rpc("dashboard_stats", {
+          bid: businessId,
+          zone: result.preferences.timezone
+        });
+        check(response.error);
+        result.stats = response.data;
+      })()
+    );
+    jobs.push(
+      (async () => {
+        const response = await db
+          .from("orders")
+          .select("*,customers(*)")
+          .eq("business_id", businessId)
+          .in("status", ["awaiting_payment", "ready"])
+          .order("created_at", { ascending: false })
+          .order("id")
+          .limit(3);
+        check(response.error);
+        result.attentionOrders = (response.data as unknown as RawOrder[]).map(
+          order
+        );
+      })()
+    );
   }
-  if (['customers','new-order-customer','customer-detail'].includes(view)) {
-    let request=db.from('customer_summaries').select('*',{count:'exact'}).eq('business_id',businessId).order('created_at',{ascending:false}).order('id');
-    if(view==='customer-detail') { if(!id) notFound(); request=request.eq('id',id); }
-    if(query) request=request.or(`name.ilike.${query}%,phone.ilike.${query}%`);
-    const response=await request.range(view==='customer-detail'?0:start,view==='customer-detail'?0:start+PAGE_SIZE-1); check(response.error);
-    result.customers=(response.data as RawCustomer[]).map(customer);
-    if(view==='customer-detail') { result.customer=result.customers[0] ?? null; if(!result.customer) notFound(); }
-    else result.count=response.count ?? 0;
-  }
-  if (['order-detail','order-request-payment','order-arrange-delivery','receipt'].includes(view)) {
-    if(!id) notFound();
-    const response=await db.from('orders').select('*,customers(*),order_items(*),order_status_history(*)').eq('business_id',businessId).eq('id',id).maybeSingle(); check(response.error);
-    if(!response.data) notFound(); result.order=order(response.data as unknown as RawOrder);
-  }
-  if(view==='home') { const [stats,attention]=await Promise.all([db.rpc('dashboard_stats',{bid:businessId,zone:result.preferences.timezone}),db.from('orders').select('*,customers(*)').eq('business_id',businessId).in('status',['awaiting_payment','ready']).order('created_at',{ascending:false}).order('id').limit(3)]);check(stats.error);check(attention.error);result.stats=stats.data;result.attentionOrders=(attention.data as unknown as RawOrder[]).map(order); }
-  if(view==='expenses') {
-    let request=db.from('expenses').select('*',{count:'exact'}).eq('business_id',businessId).order('spent_on',{ascending:false}).order('id');
-    if(query) request=request.ilike('description',`%${query}%`);
-    const response=await request.range(start,start+PAGE_SIZE-1); check(response.error); result.expenses=response.data ?? []; result.count=response.count ?? 0;
-  }
-  if(view==='payments') { const response=await db.from('payment_requests').select('*',{count:'exact'}).eq('business_id',businessId).order('created_at',{ascending:false}).order('id').range(start,start+PAGE_SIZE-1); check(response.error); result.payments=response.data ?? []; result.count=response.count ?? 0; }
-  if(view==='notifications') { let request=db.from('notifications').select('*',{count:'exact'}).eq('business_id',businessId).order('created_at',{ascending:false}).order('id'); if(!result.preferences.notifications)request=request.eq('id','00000000-0000-0000-0000-000000000000');if(!result.preferences.payment_alerts)request=request.not('message','ilike','Simulated payment%');if(!result.preferences.order_updates)request=request.not('message','ilike','Order ORD-%');const response=await request.range(start,start+PAGE_SIZE-1); check(response.error); result.notifications=response.data ?? []; result.count=response.count ?? 0; }
-  if(view==='settings-team') {
-    const responses=await Promise.all([db.from('business_members').select('user_id,role',{count:'exact'}).eq('business_id',businessId).order('created_at').range(start,start+PAGE_SIZE-1),db.from('business_invitations').select('*').eq('business_id',businessId).order('created_at',{ascending:false}).limit(20)]);
-    responses.forEach(r=>check(r.error)); result.members=responses[0].data ?? [];result.count=responses[0].count ?? 0;result.invitations=responses[1].data ?? [];
-  }
-  if(view==='order-request-payment') { const response=await db.from('payment_requests').select('payment_events(event,created_at)').eq('business_id',businessId).eq('order_id',id!).maybeSingle();check(response.error);result.paymentHistory=(response.data?.payment_events ?? []).sort((a,b)=>a.created_at.localeCompare(b.created_at)); }
-  if(view==='more') {const [choices,pending]=await Promise.all([db.from('business_members').select('business_id,businesses(name)').eq('user_id',user.id).order('created_at').limit(20),db.rpc('my_invitations')]);check(choices.error);check(pending.error);result.businesses=(choices.data ?? []).map(m=>({id:m.business_id,name:(m.businesses as unknown as {name:string}).name}));result.pendingInvitations=pending.data ?? [];}
+  if (view === "expenses")
+    jobs.push(
+      (async () => {
+        let request = db
+          .from("expenses")
+          .select("*", { count: "exact" })
+          .eq("business_id", businessId)
+          .order("spent_on", { ascending: false })
+          .order("id");
+        if (query) request = request.ilike("description", `%${query}%`);
+        const response = await request.range(start, start + PAGE_SIZE - 1);
+        check(response.error);
+        result.expenses = response.data ?? [];
+        result.count = response.count ?? 0;
+      })()
+    );
+  if (view === "payments")
+    jobs.push(
+      (async () => {
+        const response = await db
+          .from("payment_requests")
+          .select("*", { count: "exact" })
+          .eq("business_id", businessId)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(start, start + PAGE_SIZE - 1);
+        check(response.error);
+        result.payments = response.data ?? [];
+        result.count = response.count ?? 0;
+      })()
+    );
+  if (view === "notifications")
+    jobs.push(
+      (async () => {
+        await preferences;
+        let request = db
+          .from("notifications")
+          .select("*", { count: "exact" })
+          .eq("business_id", businessId)
+          .order("created_at", { ascending: false })
+          .order("id");
+        if (!result.preferences.notifications)
+          request = request.eq("id", "00000000-0000-0000-0000-000000000000");
+        if (!result.preferences.payment_alerts)
+          request = request.not("message", "ilike", "Simulated payment%");
+        if (!result.preferences.order_updates)
+          request = request.not("message", "ilike", "Order ORD-%");
+        const response = await request.range(start, start + PAGE_SIZE - 1);
+        check(response.error);
+        result.notifications = response.data ?? [];
+        result.count = response.count ?? 0;
+      })()
+    );
+  if (view === "settings-team")
+    jobs.push(
+      (async () => {
+        const responses = await Promise.all([
+          db
+            .from("business_members")
+            .select("user_id,role", { count: "exact" })
+            .eq("business_id", businessId)
+            .order("created_at")
+            .range(start, start + PAGE_SIZE - 1),
+          db
+            .from("business_invitations")
+            .select("*")
+            .eq("business_id", businessId)
+            .order("created_at", { ascending: false })
+            .limit(20)
+        ]);
+        responses.forEach((r) => check(r.error));
+        result.members = responses[0].data ?? [];
+        result.count = responses[0].count ?? 0;
+        result.invitations = responses[1].data ?? [];
+      })()
+    );
+  if (view === "order-request-payment")
+    jobs.push(
+      (async () => {
+        const response = await db
+          .from("payment_requests")
+          .select("payment_events(event,created_at)")
+          .eq("business_id", businessId)
+          .eq("order_id", id!)
+          .maybeSingle();
+        check(response.error);
+        result.paymentHistory = (response.data?.payment_events ?? []).sort(
+          (a, b) => a.created_at.localeCompare(b.created_at)
+        );
+      })()
+    );
+  if (view === "more")
+    jobs.push(
+      (async () => {
+        const [choices, pending] = await Promise.all([
+          db
+            .from("business_members")
+            .select("business_id,businesses(name)")
+            .eq("user_id", user.id)
+            .order("created_at")
+            .limit(20),
+          db.rpc("my_invitations")
+        ]);
+        check(choices.error);
+        check(pending.error);
+        result.businesses = (choices.data ?? []).map((m) => ({
+          id: m.business_id,
+          name: (m.businesses as unknown as { name: string }).name
+        }));
+        result.pendingInvitations = pending.data ?? [];
+      })()
+    );
+  if (view === "settings-business" && member.role !== "staff")
+    jobs.push(
+      (async () => {
+        const response = await db
+          .from("business_bank_accounts")
+          .select("account_number")
+          .eq("business_id", businessId)
+          .maybeSingle();
+        check(response.error);
+        result.business.account_number = response.data?.account_number ?? "";
+      })()
+    );
+  if (view === "analytics" && member.role !== "staff")
+    jobs.push(
+      (async () => {
+        await preferences;
+        const days = [7, 30, 90].includes(Number(params.days))
+          ? Number(params.days)
+          : 30;
+        const response = await db.rpc("business_analytics", {
+          bid: businessId,
+          days,
+          zone: result.preferences.timezone
+        });
+        check(response.error);
+        result.analytics = response.data;
+      })()
+    );
+  await Promise.all(jobs);
   return result;
 }

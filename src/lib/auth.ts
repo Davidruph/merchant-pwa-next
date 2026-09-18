@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from './supabase/server';
+import { LEGAL_VERSION } from './legal';
 import { configured } from './supabase/config';
 export const session = cache(async () => {
   if (!configured()) return null;
@@ -17,6 +18,8 @@ export const session = cache(async () => {
 export const requireUser = cache(async () => {
   const auth = await session();
   if (!auth) redirect('/login');
+  const acceptance = await auth.db.from('legal_acceptances').select('version').eq('user_id', auth.user.id).eq('version', LEGAL_VERSION).maybeSingle();
+  if (acceptance.error || !acceptance.data) redirect('/legal/accept');
   return auth;
 });
 export const membership = cache(async () => {

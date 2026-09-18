@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { backDestination } from "@/lib/navigation";
+import { backDestination, recordVisit } from "@/lib/navigation";
 import Link from "next/link";
 import type { Customer, MerchantData, OrderItem } from "@/lib/domain/types";
 import { mutate, signOut, type ActionResult } from "@/lib/actions";
@@ -24,7 +24,12 @@ import {
   OrderCards,
   merchantUrl
 } from "./merchant/lists";
-import { BusinessForm, CustomerForm, PreferencesForm, DeleteBusinessForm } from "./merchant/forms";
+import {
+  BusinessForm,
+  CustomerForm,
+  PreferencesForm,
+  DeleteBusinessForm
+} from "./merchant/forms";
 import {
   ExpensesScreen,
   PaymentsScreen,
@@ -32,16 +37,29 @@ import {
   TeamScreen,
   ActivityScreen
 } from "./merchant/secondary-screens";
+import AnalyticsScreen from "./merchant/analytics-screen";
 import { EmptyState, Message } from "./ui/feedback";
+import Sidebar from "./merchant/Sidebar";
 export default function MerchantApp({ data }: { data: MerchantData }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const routeKey = searchParams.toString();
   const visited = useRef<string[]>([]);
+  const traversing = useRef(false);
   useEffect(() => {
-    const previous = visited.current.lastIndexOf(routeKey);
-    if (previous >= 0) visited.current.splice(previous + 1);
-    else visited.current.push(routeKey);
+    const onPopState = () => {
+      traversing.current = true;
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+  useEffect(() => {
+    visited.current = recordVisit(
+      visited.current,
+      routeKey,
+      traversing.current
+    );
+    traversing.current = false;
   }, [routeKey]);
   useEffect(() => {
     if (!["home", "orders", "customers", "more"].includes(data.view)) {
@@ -76,7 +94,6 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
     setResult(null);
     startTransition(() => {
       if (visited.current.length > 1) {
-        visited.current.pop();
         router.back();
       } else router.replace(backDestination(data.view, data.order?.id));
     });
@@ -103,9 +120,10 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
         if (kind === "order") {
           requestId.current = null;
           setDraft({ customer: null, items: [] });
+          // Completed wizard steps should not become the order's back destination.
+          visited.current = [];
           go("order-detail", response.id);
         } else if (next) go(next, data.order?.id);
-
       }
     } catch {
       setResult({
@@ -131,6 +149,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
     "settings-privacy": "Privacy & Security",
     "settings-app": "App Settings",
     expenses: "Expenses",
+    analytics: "Analytics",
     payments: "Payments",
     notifications: "Activity",
     "order-request-payment": "Request Payment",
@@ -306,10 +325,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
       );
     return (
       <>
-        <TopBar
-          title={subTitles[view] ?? "Your business"}
-          onBack={back}
-        />
+        <TopBar title={subTitles[view] ?? "Your business"} onBack={back} />
         <div className="px-4 py-4 space-y-4">
           {view === "expenses" && <ExpensesScreen data={data} />}
           {view === "payments" && <PaymentsScreen data={data} />}
@@ -325,6 +341,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
             ) : (
               <BusinessForm business={data.business} />
             ))}
+          {view === "analytics" && <AnalyticsScreen data={data} />}
           {view === "settings-team" && (
             <TeamScreen data={data} run={(...args) => void run(...args)} />
           )}
@@ -355,7 +372,9 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
                 </p>
               </Card>
               {data.role === "owner" && (
-                <Card><DeleteBusinessForm name={data.business.name} /></Card>
+                <Card>
+                  <DeleteBusinessForm name={data.business.name} />
+                </Card>
               )}
             </>
           )}
@@ -407,12 +426,25 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
     );
   }
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-screen bg-canvas max-w-[1440px] mx-auto lg:flex">
+      <Sidebar
+        view={view}
+        business={data.business.name}
+        manager={data.role !== "staff"}
+        onNewOrder={startOrder}
+      />
       <main
-        className="max-w-[430px] mx-auto min-h-screen relative overflow-x-hidden pb-28"
+        className={`merchant-main w-full min-w-0 max-w-4xl mx-auto min-h-screen relative pb-28 lg:pb-10 lg:flex-1 md:px-4 lg:px-6 ${isTab || ["analytics", "expenses", "payments", "notifications"].includes(view) ? "" : "merchant-detail"}`}
         aria-busy={busy || navigating}
       >
-        {navigating && <div role="status" className="pointer-events-none fixed top-0 left-0 right-0 mx-auto max-w-[430px] h-0.5 bg-primary/40 z-50 animate-pulse"><span className="sr-only">Opening page…</span></div>}
+        {navigating && (
+          <div
+            role="status"
+            className="pointer-events-none fixed top-0 left-0 right-0 mx-auto h-0.5 bg-primary/40 z-50 animate-pulse"
+          >
+            <span className="sr-only">Opening page…</span>
+          </div>
+        )}
         {busy && (
           <div
             role="status"
@@ -423,7 +455,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
         )}
         {result && (
           <div ref={feedback} tabIndex={-1} className="px-4 pt-3">
-            <Message error={!result.ok}>
+            <Message autoDismiss error={!result.ok}>
               {result.ok ? "Saved successfully." : result.error}
             </Message>
             {Object.entries(result.fields ?? {}).map(([field, message]) => (

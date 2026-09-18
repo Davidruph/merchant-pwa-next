@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import type { BusinessAnalytics } from '../src/lib/domain/types';
 const A='00000000-0000-4000-8000-000000000001';
 const B='00000000-0000-4000-8000-000000000002';
 const C='00000000-0000-4000-8000-000000000003';
@@ -16,7 +17,8 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  await db.query('insert into auth.users values ($1,$2,now()),($3,$4,now()),($5,$6,now())',[A,'a@example.com',B,'b@example.com',C,'c@example.com']);
  async function as(user:string,role='authenticated'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec(`set role ${role}`);}
  async function rpc<T=string>(fn:string,args:unknown[]=[]){const response=await db.query<{value:T}>(`select public.${fn}(${args.map((_,i)=>`$${i+1}`).join(',')}) as value`,args);return response.rows[0].value;}
- const business={name:'Test business',phone:'+2348012345678',sells:'Test products'};
+ const today=(await db.query<{day:string}>("select (now() at time zone 'Africa/Lagos')::date::text as day")).rows[0].day;
+ const business={name:'Test business',phone:'+2348012345678',sells:'Test products',account_number:'0012345678'};
  await as(A);const ba=await rpc('complete_onboarding',[business]);
  assert.equal(await rpc('complete_onboarding',[business]),ba);
  const ca=await rpc('save_customer',[ba,{name:'Customer A',phone:'+2348012345678'}]);
@@ -26,9 +28,25 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  await assert.rejects(rpc('advance_order',[ba,{id:oa,status:'delivered'}]));
  await rpc('simulate_payment',[ba,oa,'pay']);await rpc('simulate_payment',[ba,oa,'pay']);
  await rpc('advance_order',[ba,{id:oa,status:'ready'}]);await rpc('advance_order',[ba,{id:oa,status:'out_for_delivery',rider:'Rider',rider_phone:'+2348000000000'}]);
- await rpc('create_expense',[ba,{request_id:uuid(2),description:'Packaging',amount_kobo:1000,category:'Supplies',spent_on:'2026-09-17'}]);
+ await rpc('create_expense',[ba,{request_id:uuid(2),description:'Packaging',amount_kobo:1000,category:'Supplies',spent_on:today}]);
  await rpc('save_profile',[{name:'Draft'}]);await rpc('invite_member',[ba,{email:'c@example.com',role:'staff'}]);
  const token=await rpc('share_order',[ba,oa]);
+ await t.test('legal acceptance is private, versioned and cannot forge identity or server timestamps',async()=>{
+  await as(A);
+  await db.query('insert into public.legal_acceptances(user_id,version) values ($1,$2)',[A,'2026-09-18']);
+  assert.equal((await db.query('select * from public.legal_acceptances')).rows.length,1);
+  await assert.rejects(db.query('insert into public.legal_acceptances(user_id,version,accepted_at) values ($1,$2,$3)',[A,'2026-09-18','2000-01-01']));
+  await assert.rejects(db.query('update public.legal_acceptances set accepted_at=now()'));
+  await assert.rejects(db.query('delete from public.legal_acceptances'));
+  await as(B);
+  assert.equal((await db.query('select * from public.legal_acceptances')).rows.length,0);
+  await assert.rejects(db.query('insert into public.legal_acceptances(user_id,version) values ($1,$2)',[A,'2026-09-18']));
+  await assert.rejects(db.query('insert into public.legal_acceptances(user_id,version) values ($1,$2)',[B,'unknown']));
+  await as('','anon');
+  await assert.rejects(db.query('select * from public.legal_acceptances'));
+  await assert.rejects(db.query('insert into public.legal_acceptances(user_id,version) values ($1,$2)',[B,'2026-09-18']));
+  await as(A);
+ });
  await t.test('paid simulation is idempotent and excluded from real revenue',async()=>{
   const count=await db.query<{count:number}>("select count(*)::int as count from public.payment_events where event='simulated_paid'");assert.equal(count.rows[0].count,1);
   const stats=await rpc<{revenue:number;simulated_total:number}>('dashboard_stats',[ba]);assert.equal(stats.revenue,0);assert.equal(stats.simulated_total,25190);
@@ -37,7 +55,7 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  await as(B);const bb=await rpc('complete_onboarding',[business]);const cb=await rpc('save_customer',[bb,{name:'Customer B',phone:'+2348023456789'}]);
  const ob=await rpc('create_order',[bb,{...input,request_id:uuid(3),customer_id:cb}]);
  await t.test('every tenant table hides business A from business B',async()=>{
-  for(const table of ['business_members','business_invitations','customers','orders','order_items','order_status_history','fulfilments','payment_requests','payment_events','expenses','notifications','order_links']){
+  for(const table of ['business_members','business_invitations','customers','orders','order_items','order_status_history','fulfilments','payment_requests','payment_events','expenses','notifications','order_links','business_bank_accounts']){
    const rows=await db.query(`select * from public.${table} where business_id=$1`,[ba]);assert.equal(rows.rows.length,0,table);
   }
   assert.equal((await db.query('select * from public.businesses where id=$1',[ba])).rows.length,0);
@@ -78,8 +96,40 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  await t.test('anonymous access is restricted to minimal bearer-link projection',async()=>{
   await as('','anon');await assert.rejects(db.query('select * from public.orders'));await assert.rejects(rpc('simulate_payment',[ba,oa,'pay']));await assert.rejects(rpc('share_order',[ba,oa]));
   const summary=await rpc<Record<string,unknown>>('public_order',[token]);assert.equal(summary.total_kobo,25190);
-  for(const field of ['customer','customer_id','phone','address','rider','business_id'])assert.equal(field in summary,false,field);
+  for(const field of ['customer','customer_id','phone','address','rider','business_id','account_number'])assert.equal(field in summary,false,field);
   assert.equal(await rpc('public_order',[uuid(99)]),null);
+ });
+ await t.test('business banking is manager-only and preserves leading zeroes',async()=>{
+  await as(A);
+  assert.equal((await db.query<{account_number:string}>('select account_number from public.business_bank_accounts where business_id=$1',[ba])).rows[0].account_number,'0012345678');
+  await rpc('save_business',[ba,{name:business.name,phone:business.phone,sells:business.sells}]);
+  assert.equal((await db.query<{account_number:string}>('select account_number from public.business_bank_accounts where business_id=$1',[ba])).rows[0].account_number,'0012345678');
+  await assert.rejects(rpc('save_business',[ba,{...business,account_number:'123'}]));
+  await as(C);assert.equal((await db.query('select * from public.business_bank_accounts where business_id=$1',[ba])).rows.length,0);
+  await assert.rejects(rpc('save_business',[ba,{...business,account_number:'9999999999'}]));
+  await as(B);assert.equal((await db.query('select * from public.business_bank_accounts where business_id=$1',[ba])).rows.length,0);
+  await as('','anon');await assert.rejects(db.query('select * from public.business_bank_accounts'));
+ });
+ await t.test('analytics aggregates isolate tenants, exclude simulation from revenue and enforce role/date bounds',async()=>{
+  await as(A);
+  const cancelled=await rpc('create_order',[ba,{...input,request_id:uuid(81)}]);
+  await rpc('advance_order',[ba,{id:cancelled,status:'cancelled'}]);
+  const analytics=await rpc<BusinessAnalytics>('business_analytics',[ba,7,'Africa/Lagos']);
+  assert.equal(analytics.summary.order_count,2);assert.equal(analytics.summary.cancelled_count,1);
+  assert.equal(analytics.summary.order_value,25190);assert.equal(analytics.summary.average_order_value,25190);
+  assert.equal(analytics.summary.revenue,0);assert.equal(analytics.summary.simulated_payments,25190);
+  assert.equal(analytics.summary.expenses,1000);assert.equal(analytics.summary.uncollected_value,25190);
+  assert.equal(analytics.summary.customers_ordering,1);assert.equal(analytics.trend.length,7);
+  assert.equal(analytics.trend.reduce((sum,d)=>sum+d.orders,0),2);
+  assert.equal(analytics.products.length,1);assert.equal(analytics.products[0].quantity,2);assert.equal(analytics.products[0].order_value,24690);
+  assert.equal(analytics.categories[0].amount,1000);
+  assert.equal((await rpc<BusinessAnalytics>('business_analytics',[ba,30,'UTC'])).trend.length,30);
+  assert.equal((await rpc<BusinessAnalytics>('business_analytics',[ba,90,'Africa/Lagos'])).trend.length,90);
+  await assert.rejects(rpc('business_analytics',[ba,100000,'UTC']));await assert.rejects(rpc('business_analytics',[ba,7,'invalid']));
+  await as(B);await assert.rejects(rpc('business_analytics',[ba,7,'UTC']));
+  const own=await rpc<BusinessAnalytics>('business_analytics',[bb,7,'Africa/Lagos']);assert.equal(own.summary.order_count,1);
+  await as(C);await assert.rejects(rpc('business_analytics',[ba,7,'UTC']));
+  await as('','anon');await assert.rejects(rpc('business_analytics',[ba,7,'UTC']));
  });
  await t.test('business deletion requires the owner and exact confirmation and deletes dependent records atomically',async()=>{
   await as(B);await assert.rejects(rpc('delete_business',[ba,business.name]));

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { requireUser, requireMerchant } from './auth';
+import { session, requireUser, requireMerchant } from './auth';
 import { businessSchema, customerSchema, draftSchema, expenseSchema, invitationSchema, orderSchema, preferencesSchema, statusSchema } from './domain/schemas';
 export type ActionResult = { ok: boolean; error?: string; fields?: Record<string,string>; id?: string };
 function invalid(error: z.ZodError): ActionResult {
@@ -63,12 +63,14 @@ export async function mutate(kind: keyof typeof schemas, input: unknown): Promis
       case 'revokeInvitation': response = await db.rpc('revoke_invitation', { bid: businessId, iid: schemas.revokeInvitation.parse(payload).id }); break;
     }
     if (response.error) return { ok: false, error: 'Couldn’t save this change. It may no longer be available, or your access has changed. Please refresh and try again.' };
-    revalidatePath('/merchant');
+    if (kind !== 'share') revalidatePath('/merchant');
     return { ok: true, id: typeof response.data === 'string' ? response.data : undefined };
   } catch { return { ok: false, error: 'Unable to connect. Please try again.' }; }
 }
 export async function signOut(): Promise<ActionResult> {
-  const { db } = await requireUser();
+  const auth = await session();
+  if (!auth) redirect('/login');
+  const { db } = auth;
   const { error } = await db.auth.signOut();
   if (error) return { ok: false, error: 'Couldn’t sign out. Please try again.' };
   (await cookies()).delete('merchant-business');
