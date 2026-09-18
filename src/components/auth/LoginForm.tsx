@@ -104,9 +104,12 @@ export default function LoginForm({
   }
   return (
     <main className="max-w-[480px] mx-auto min-h-screen sm:min-h-0 sm:my-16 sm:rounded-3xl sm:border sm:border-border sm:bg-surface sm:shadow-sm px-6 sm:px-10 pt-12 pb-10 space-y-6">
-      <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center font-bold">
+      <Link
+        href="/"
+        className="cursor-pointer w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center font-bold"
+      >
         K
-      </div>
+      </Link>
       <div>
         <h1 className="text-3xl font-bold mb-2">
           {step === "email" ? "Welcome to Kanti" : "Enter your code"}
@@ -186,10 +189,23 @@ export default function LoginForm({
         </div>
       ) : (
         google && (
-          <GoogleSignInButton disabled={busy || !enabled} onClick={() => void run("google")} />
+          <GoogleSignInButton
+            disabled={busy || !enabled}
+            onClick={() => void run("google")}
+          />
         )
       )}
-      <p className="text-xs leading-relaxed text-ink-secondary">After signing in, you’ll be asked to accept our <Link href="/terms" className="text-primary underline">Terms & conditions</Link> and acknowledge our <Link href="/privacy" className="text-primary underline">Privacy notice</Link> before your first visit to the workspace.</p>
+      <p className="text-xs leading-relaxed text-ink-secondary">
+        After signing in, you’ll be asked to accept our{" "}
+        <Link href="/terms" className="text-primary underline">
+          Terms & conditions
+        </Link>{" "}
+        and acknowledge our{" "}
+        <Link href="/privacy" className="text-primary underline">
+          Privacy notice
+        </Link>{" "}
+        before your first visit to the workspace.
+      </p>
     </main>
   );
 }
