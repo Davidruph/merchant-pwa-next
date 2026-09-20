@@ -8,6 +8,9 @@ export type OrderStatus =
 export type PaymentStatus = "unpaid" | "pending" | "paid" | "failed";
 
 export interface OrderItem {
+  clientKey?:string;
+  id?: string;
+  imagePath?: string;
   description: string;
   quantity: number;
   unitPrice: number;
@@ -20,6 +23,8 @@ export interface Customer {
   totalSpent: number;
 }
 export interface Order {
+  revision: number;
+  paidAt?: string;
   id: string;
   number: string;
   customer: Customer;
@@ -42,8 +47,8 @@ export interface Business { id: string; name: string; phone: string; sells: stri
 export interface Expense { id: string; description: string; category: string; amount_kobo: number; spent_on: string; }
 export interface Payment { id: string; order_id: string; amount_kobo: number; status: string; created_at: string; }
 export interface Notification { id: string; message: string; created_at: string; }
-export interface Member { user_id: string; role: string; }
-export interface Invitation { id: string; email: string; role: string; expires_at: string; }
+export interface Member { user_id: string; role: string; name: string | null; }
+export interface Invitation { name: string | null; id: string; email: string; role: string; expires_at: string; }
 export interface Preferences { notifications: boolean; payment_alerts: boolean; order_updates: boolean; timezone: 'Africa/Lagos' | 'UTC'; }
 export interface BusinessAnalytics {
  days: number; from: string; to: string; timezone: string;
@@ -54,7 +59,9 @@ export interface BusinessAnalytics {
  categories: { name: string; amount: number }[];
  statuses: { status: OrderStatus; count: number }[];
 }
+export interface AuditEvent { id:string; actor_id:string|null; actor_name:string; action:string; resource:string; resource_id:string; order_id:string|null; metadata:Record<string,unknown>; created_at:string; }
 export interface MerchantData {
+ audit: AuditEvent[];
  analytics: BusinessAnalytics | null;
  businesses: {id:string;name:string}[]; pendingInvitations: {id:string;business_name:string;role:string}[];
  business: Business; email: string; userId: string; role: string; view: string; page: number; count: number; query: string; status: string;

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 export function EmptyState({
   title,
   description,
@@ -80,7 +80,8 @@ export function Field({
   label: string;
   error?: string;
 }) {
-  const id = props.id ?? props.name;
+  const generatedId = useId();
+  const id = props.id ?? generatedId;
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium">

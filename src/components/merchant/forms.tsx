@@ -1,4 +1,5 @@
 'use client';
+import ContactPicker from './ContactPicker';
 import { useRef, useState } from 'react';
 import { mutate, type ActionResult } from '@/lib/actions';
 import { toKobo } from '@/lib/domain/schemas';
@@ -16,7 +17,10 @@ export function DataForm({kind,fields,label,transform,onSaved,successMessage}: {
   </form>;
 }
 export function BusinessForm({business}: {business:Business}) {return <DataForm kind="business" label="Save business" fields={[{name:'name',label:'Business name',value:business.name},{name:'phone',label:'Business WhatsApp number',type:'tel',value:business.phone},{name:'sells',label:'What do you sell?',value:business.sells},{name:'account_number',label:'Business account number (optional)',value:business.account_number ?? '',required:false,placeholder:'10-digit account number'}]}/>;}
-export function CustomerForm({customer,onSaved}: {customer?:Customer;onSaved?:()=>void}) {return <DataForm kind="customer" label={customer?'Save customer':'Add customer'} onSaved={onSaved} fields={[{name:'name',label:'Customer name',value:customer?.name},{name:'phone',label:'WhatsApp phone',type:'tel',value:customer?.phone ?? '+234'}]} transform={v=>({...v,...(customer?{id:customer.id}:{})})}/>;}
+export function CustomerForm({customer,onSaved}:{customer?:Customer;onSaved?:()=>void}) {
+ const [name,setName]=useState(customer?.name??'');const [phone,setPhone]=useState(customer?.phone??'');const [busy,setBusy]=useState(false);const lock=useRef(false);const [result,setResult]=useState<ActionResult|null>(null);
+ return <form className="space-y-4" onSubmit={async event=>{event.preventDefault();if(lock.current)return;lock.current=true;setBusy(true);setResult(null);try{const response=await mutate('customer',{name,phone,...(customer?{id:customer.id}:{})});setResult(response);if(response.ok){onSaved?.();if(!customer){setName('');setPhone('');}}}catch{setResult({ok:false,error:'Unable to save. Please retry.'});}finally{lock.current=false;setBusy(false);}}}><fieldset disabled={busy} className="space-y-4"><ContactPicker onSelect={contact=>{setName(contact.name);setPhone(contact.phone);}}/><Field label="Customer name" name="name" required value={name} onChange={event=>setName(event.target.value)} error={result?.fields?.name}/><Field label="WhatsApp phone" name="phone" type="tel" autoComplete="tel" required value={phone} onChange={event=>setPhone(event.target.value)} error={result?.fields?.phone}/>{result&&<Message autoDismiss error={!result.ok}>{result.ok?'Customer saved.':result.error}</Message>}<button disabled={busy} className={`${buttonClass} w-full`}>{busy?'Saving…':customer?'Save customer':'Add customer'}</button></fieldset></form>;
+}
 export function ExpenseForm() {
   const request=useRef<string|null>(null);
   return <DataForm kind="expense" label="Add expense" fields={[{name:'description',label:'What was this for?',placeholder:'e.g. Packaging supplies'},{name:'amount_kobo',label:'Amount (₦)',type:'text',placeholder:'0.00'},{name:'category',label:'Category',placeholder:'e.g. Supplies, transport, rent'},{name:'spent_on',label:'Date',type:'date',value:new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}]} transform={v=>{request.current??=crypto.randomUUID();return {...v,amount_kobo:toKobo(v.amount_kobo),request_id:request.current};}} onSaved={()=>{request.current=null;}}/>;

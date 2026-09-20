@@ -1,8 +1,9 @@
 "use client";
+import { InstallCard } from "@/components/pwa/Install";
 import { PrivacySettingsButton } from "@/components/legal/PrivacyControls";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { acceptInvitation, switchBusiness } from "@/lib/actions";
-import Link from "next/link";
+import Link from "./WorkspaceLink";
 import { merchantUrl } from "@/lib/navigation";
 import { useRouter } from "next/navigation";
 import type { MerchantData, Order } from "@/lib/domain/types";
@@ -324,7 +325,7 @@ export function MoreScreen({
       const result = await (invitation
         ? acceptInvitation(id)
         : switchBusiness(id));
-      if (result.ok) window.location.replace("/merchant");
+      if (result.ok) window.location.replace("/dashboard");
       else setError(result.error!);
     } catch {
       setError("Couldn’t switch business. Please try again.");
@@ -431,12 +432,7 @@ export function MoreScreen({
           </div>
         </section>
       ))}
-      <Card>
-        <p className="font-semibold text-sm">Install the app</p>
-        <p className="text-xs text-ink-secondary mt-2">
-          Use your browser’s “Add to Home Screen” option for quick access.
-        </p>
-      </Card>
+      <InstallCard/>
       <button
         onClick={onSignOut}
         className="w-full p-4 text-danger bg-danger-soft rounded-2xl border border-border font-medium text-sm"

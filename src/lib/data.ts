@@ -21,6 +21,7 @@ const views = new Set([
   "new-order-items",
   "new-order-fulfilment",
   "order-detail",
+  "order-edit",
   "order-request-payment",
   "order-arrange-delivery",
   "customer-detail",
@@ -50,6 +51,7 @@ type RawCustomer = {
   total_spent_kobo?: number;
 };
 type RawOrder = {
+  revision:number; paid_at?:string;
   id: string;
   number: number;
   customers: RawCustomer;
@@ -64,6 +66,7 @@ type RawOrder = {
   created_at: string;
   updated_at: string;
   order_items?: {
+    id:string; image_path?:string;
     description: string;
     quantity: number;
     unit_price_kobo: number;
@@ -82,12 +85,14 @@ function customer(c: RawCustomer): Customer {
 function order(o: RawOrder): Order {
   return {
     id: o.id,
+    revision: Number(o.revision), paidAt:o.paid_at,
     number: `ORD-${String(o.number).padStart(4, "0")}`,
     customer: customer(o.customers),
     status: o.status,
     paymentStatus: o.payment_status,
     simulated: o.payment_simulated,
     items: (o.order_items ?? []).map((i) => ({
+      id:i.id, imagePath:i.image_path ?? undefined,
       description: i.description,
       quantity: i.quantity,
       unitPrice: Number(i.unit_price_kobo)
@@ -137,6 +142,7 @@ export async function loadMerchant(
   const business = { ...(member.businesses as unknown as Business) };
   const result: MerchantData = {
     analytics: null,
+    audit: [],
     businesses: [],
     pendingInvitations: [],
     business,
@@ -211,7 +217,7 @@ export async function loadMerchant(
         result.count = response.count ?? 0;
       })()
     );
-  if (["customers", "new-order-customer", "customer-detail"].includes(view))
+  if (["customers", "new-order-customer", "customer-detail", "order-edit"].includes(view))
     jobs.push(
       (async () => {
         let request = db
@@ -241,6 +247,7 @@ export async function loadMerchant(
   if (
     [
       "order-detail",
+  "order-edit",
       "order-request-payment",
       "order-arrange-delivery",
       "receipt"
@@ -320,35 +327,19 @@ export async function loadMerchant(
         result.count = response.count ?? 0;
       })()
     );
-  if (view === "notifications")
-    jobs.push(
-      (async () => {
-        await preferences;
-        let request = db
-          .from("notifications")
-          .select("*", { count: "exact" })
-          .eq("business_id", businessId)
-          .order("created_at", { ascending: false })
-          .order("id");
-        if (!result.preferences.notifications)
-          request = request.eq("id", "00000000-0000-0000-0000-000000000000");
-        if (!result.preferences.payment_alerts)
-          request = request.not("message", "ilike", "Simulated payment%");
-        if (!result.preferences.order_updates)
-          request = request.not("message", "ilike", "Order ORD-%");
-        const response = await request.range(start, start + PAGE_SIZE - 1);
-        check(response.error);
-        result.notifications = response.data ?? [];
-        result.count = response.count ?? 0;
-      })()
-    );
+  if (["notifications","order-detail","customer-detail"].includes(view)) jobs.push((async()=>{
+    let request=db.from('audit_events').select('*',{count:'exact'}).eq('business_id',businessId).order('created_at',{ascending:false}).order('id');
+    if (view==='order-detail') request=request.eq('order_id',id!);
+    if (view==='customer-detail') request=request.eq('resource','customers').eq('resource_id',id!);
+    const response=await request.range(view==='notifications'?start:0,view==='notifications'?start+PAGE_SIZE-1:19);check(response.error);result.audit=response.data??[];if(view==='notifications')result.count=response.count??0;
+  })());
   if (view === "settings-team")
     jobs.push(
       (async () => {
         const responses = await Promise.all([
           db
             .from("business_members")
-            .select("user_id,role", { count: "exact" })
+            .select("user_id,role,name", { count: "exact" })
             .eq("business_id", businessId)
             .order("created_at")
             .range(start, start + PAGE_SIZE - 1),

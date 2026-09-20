@@ -1,45 +1,37 @@
-export function merchantUrl(
-  view: string,
-  params: Record<string, string | number> = {}
-) {
-  return `/merchant?${new URLSearchParams({
-    view,
-    ...Object.fromEntries(
-      Object.entries(params).map(([key, value]) => [key, String(value)])
-    )
-  })}`;
+const paths: Record<string, string> = {
+ home:'/dashboard', orders:'/orders', customers:'/customers', more:'/more', expenses:'/expenses', analytics:'/analytics', payments:'/payments', notifications:'/activity',
+ 'new-order-customer':'/orders/new', 'new-order-items':'/orders/new/items', 'new-order-fulfilment':'/orders/new/delivery',
+ 'settings-business':'/settings/business', 'settings-team':'/settings/team', 'settings-privacy':'/settings/privacy', 'settings-app':'/settings/app',
+};
+const orderSuffix: Record<string,string> = {'order-detail':'','order-edit':'/edit','order-request-payment':'/payment','order-arrange-delivery':'/delivery',receipt:'/receipt'};
+export function merchantUrl(view: string, params: Record<string, string | number> = {}) {
+ let path = paths[view] ?? '/dashboard';
+ if (Object.hasOwn(orderSuffix,view)) path = params.id ? `/orders/${encodeURIComponent(params.id)}${orderSuffix[view]}` : '/orders';
+ if (view === 'customer-detail') path = params.id ? `/customers/${encodeURIComponent(params.id)}` : '/customers';
+ const query = new URLSearchParams();
+ for (const key of ['q','status','page','days']) {
+  const value = params[key];
+  if (value !== undefined && value !== '' && !(key === 'page' && Number(value) === 1) && !(key === 'status' && value === 'all')) query.set(key,String(value));
+ }
+ return `${path}${query.size ? `?${query}` : ''}`;
 }
-
-export function recordVisit(
-  history: string[],
-  url: string,
-  traversal: boolean
-) {
-  if (traversal) {
-    const index = history.lastIndexOf(url);
-    return index >= 0 ? history.slice(0, index + 1) : [url];
-  }
-  return history.at(-1) === url ? history : [...history, url].slice(-50);
+export function workspaceRoute(segments: string[]): {view:string;id?:string} | null {
+ const path = `/${segments.join('/')}`;
+ const entry = Object.entries(paths).find(([,value]) => value === path);
+ if (entry) return {view:entry[0]};
+ if (segments[0] === 'orders' && segments[1] !== 'new' && segments.length >= 2 && segments.length <= 3) {
+  const suffix = segments[2] ? `/${segments[2]}` : '';
+  const match = Object.entries(orderSuffix).find(([,value])=>value === suffix);
+  if (match) return {view:match[0],id:segments[1]};
+ }
+ if (segments[0] === 'customers' && segments.length === 2) return {view:'customer-detail',id:segments[1]};
+ return null;
 }
-
-// A direct entry needs a fallback; ordinary back navigation uses browser history.
 export function backDestination(view: string, orderId?: string) {
-  switch (view) {
-    case "order-detail":
-    case "customer-detail":
-    case "new-order-customer":
-      return merchantUrl(view === "customer-detail" ? "customers" : "orders");
-    case "new-order-items":
-      return merchantUrl("new-order-customer");
-    case "new-order-fulfilment":
-      return merchantUrl("new-order-items");
-    case "order-request-payment":
-    case "order-arrange-delivery":
-    case "receipt":
-      return orderId
-        ? merchantUrl("order-detail", { id: orderId })
-        : merchantUrl("orders");
-    default:
-      return merchantUrl("more");
-  }
+ if (['order-detail','new-order-customer'].includes(view)) return '/orders';
+ if (view === 'customer-detail') return '/customers';
+ if (view === 'new-order-items') return '/orders/new';
+ if (view === 'new-order-fulfilment') return '/orders/new/items';
+ if (['order-edit','order-request-payment','order-arrange-delivery','receipt'].includes(view)) return merchantUrl('order-detail',orderId ? {id:orderId}:{});
+ return '/more';
 }

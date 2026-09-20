@@ -1,5 +1,6 @@
 "use client";
-import Link from "next/link";
+import AuditList from "./AuditList";
+import Link from "./WorkspaceLink";
 import { useState } from "react";
 import type { MerchantData } from "@/lib/domain/types";
 import { EmptyState, Message } from "@/components/ui/feedback";
@@ -157,7 +158,7 @@ export function PaymentScreen({
         </Card>
       )}
       <Link
-        href={merchantUrl("order-detail", { id: order.id })}
+        replace href={merchantUrl("order-detail", { id: order.id })}
         className="block text-center text-primary text-sm"
       >
         Back to order
@@ -190,15 +191,14 @@ export function TeamScreen({
 
   return (
     <div className="space-y-5">
+      <Card><h2 className="font-semibold mb-3">Your team profile</h2><DataForm kind="memberName" label="Save your name" fields={[{name:"name",label:"Your name",value:data.members.find(member=>member.user_id===data.userId)?.name??""}]}/></Card>
       <div className="space-y-2">
         {data.members.map((m) => (
           <Card key={m.user_id}>
             <p className="font-semibold">
-              {m.user_id === data.userId
-                ? data.email
-                : `Member ${m.user_id.slice(0, 8)}`}
+              {m.name || (m.user_id === data.userId ? data.email : `Member ${m.user_id.slice(0,8)}`)}
             </p>
-            <p className="text-sm text-ink-secondary capitalize">{m.role}</p>
+            <p className="text-sm text-ink-secondary capitalize">{m.role}</p><details className="text-xs text-ink-secondary mt-2"><summary>Member details</summary><p className="break-all mt-2">Member ID: {m.user_id}</p><p>{m.role === "staff" ? "Daily orders, customers, expenses and receipts." : "Daily operations, order editing and business management."}</p></details>
             {data.role === "owner" && m.role !== "owner" && (
               <Btn
                 small
@@ -223,6 +223,7 @@ export function TeamScreen({
               label="Create invitation"
               successMessage="Invitation created. Copy the instructions below and share them with your teammate."
               fields={[
+                { name: "name", label: "Teammate name" },
                 { name: "email", label: "Email address", type: "email" },
                 {
                   name: "role",
@@ -263,7 +264,7 @@ export function TeamScreen({
           {data.invitations.length ? (
             data.invitations.map((i) => (
               <Card key={i.id}>
-                <p className="text-sm break-all">{i.email}</p>
+                <p className="font-semibold">{i.name || i.email}</p><p className="text-sm break-all">{i.email}</p>
                 <p className="text-xs text-ink-secondary my-2">
                   {i.role} · Expires{" "}
                   {new Date(i.expires_at).toLocaleDateString()}
@@ -287,24 +288,4 @@ export function TeamScreen({
     </div>
   );
 }
-export function ActivityScreen({ data }: { data: MerchantData }) {
-  return data.notifications.length ? (
-    <div className="space-y-2">
-      {data.notifications.map((n) => (
-        <Card key={n.id}>
-          <p className="text-sm">{n.message}</p>
-          <p className="text-xs text-ink-secondary mt-2">
-            {timeAgo(n.created_at)}
-          </p>
-        </Card>
-      ))}
-    </div>
-  ) : (
-    <EmptyState
-      title="You’re all caught up"
-      description="Order and simulated payment updates will appear here."
-      href={merchantUrl("orders")}
-      action="View orders"
-    />
-  );
-}
+export function ActivityScreen({data}:{data:MerchantData}) { return <AuditList events={data.audit}/>; }

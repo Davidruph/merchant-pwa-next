@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from './WorkspaceLink';
 import type { BusinessAnalytics, MerchantData } from '@/lib/domain/types';
 import { merchantUrl } from '@/lib/navigation';
 import { Card, fmt, STATUS_LABEL } from './ui';

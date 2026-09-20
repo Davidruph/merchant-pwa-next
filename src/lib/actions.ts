@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { session, requireUser, requireMerchant } from './auth';
-import { businessSchema, customerSchema, draftSchema, expenseSchema, invitationSchema, orderSchema, preferencesSchema, statusSchema } from './domain/schemas';
+import { businessSchema, editOrderSchema, customerSchema, draftSchema, expenseSchema, invitationSchema, orderSchema, preferencesSchema, statusSchema } from './domain/schemas';
 export type ActionResult = { ok: boolean; error?: string; fields?: Record<string,string>; id?: string };
 function invalid(error: z.ZodError): ActionResult {
   return { ok: false, error: 'Please check the highlighted fields.', fields: Object.fromEntries(error.issues.map(i => [i.path.join('.'), i.message])) };
@@ -31,6 +31,7 @@ export async function acceptInvitation(id: string): Promise<ActionResult> {
   revalidatePath('/', 'layout'); return { ok: true };
 }
 const schemas = {
+  editOrder:editOrderSchema, memberName:z.object({name:z.string().trim().min(2).max(120)}), receipt:z.object({id:z.string().uuid()}),
   order: orderSchema, status: statusSchema, expense: expenseSchema, business: businessSchema,
   customer: customerSchema.extend({ id: z.string().uuid().optional() }), preferences: preferencesSchema,
   payment: z.object({ id: z.string().uuid(), operation: z.enum(['request','pay','fail']) }),
@@ -49,6 +50,9 @@ export async function mutate(kind: keyof typeof schemas, input: unknown): Promis
   let response;
   try {
     switch (kind) {
+      case 'editOrder': response=await db.rpc('edit_order',{bid:businessId,payload});break;
+      case 'memberName': response=await db.rpc('save_member_name',{bid:businessId,display_name:schemas.memberName.parse(payload).name});break;
+      case 'receipt': response=await db.rpc('record_receipt',{bid:businessId,oid:schemas.receipt.parse(payload).id});break;
       case 'deleteBusiness': response = await db.rpc('delete_business', { bid: businessId, confirmation: schemas.deleteBusiness.parse(payload).confirmation }); break;
       case 'share': response = await db.rpc('share_order', { bid: businessId, oid: schemas.share.parse(payload).id }); break;
       case 'order': response = await db.rpc('create_order', { bid: businessId, payload }); break;
@@ -63,7 +67,7 @@ export async function mutate(kind: keyof typeof schemas, input: unknown): Promis
       case 'revokeInvitation': response = await db.rpc('revoke_invitation', { bid: businessId, iid: schemas.revokeInvitation.parse(payload).id }); break;
     }
     if (response.error) return { ok: false, error: 'Couldn’t save this change. It may no longer be available, or your access has changed. Please refresh and try again.' };
-    if (kind !== 'share') revalidatePath('/merchant');
+    if (kind !== 'share') revalidatePath('/', 'layout');
     return { ok: true, id: typeof response.data === 'string' ? response.data : undefined };
   } catch { return { ok: false, error: 'Unable to connect. Please try again.' }; }
 }

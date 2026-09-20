@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accountNumberSchema, businessSchema, emailSchema, otpSchema, orderSchema, expenseSchema, toKobo, pageNumber } from '../src/lib/domain/schemas';
+import { itemSchema, editOrderSchema, customerSchema, invitationSchema, accountNumberSchema, businessSchema, emailSchema, otpSchema, orderSchema, expenseSchema, toKobo, pageNumber } from '../src/lib/domain/schemas';
 const id='00000000-0000-4000-8000-000000000001';
 const order={request_id:id,customer_id:id,items:[{description:'Item',quantity:2,unit_price_kobo:12345}],fulfilment:'pickup',address:'',delivery_fee_kobo:0};
 test('money conversion retains exact kobo and rejects invalid precision',()=>{
@@ -28,4 +28,16 @@ test('business account numbers are optional text and retain leading zeroes',()=>
  assert.equal(accountNumberSchema.parse(''),'');
  for(const value of ['123','12345678901','abcdefghij','1e12345678'])assert.equal(accountNumberSchema.safeParse(value).success,false);
  assert.equal(businessSchema.safeParse({name:'Store',phone:'+2348012345678',sells:'Products'}).success,true);
+});
+
+test('items accept names, photos or both and edits require an existing revision',()=>{
+ const image=`${id}/${id}/${id}.webp`;
+ for(const identity of [{description:'Item'},{image_path:image},{description:'Item',image_path:image}])assert.equal(itemSchema.safeParse({...identity,quantity:1,unit_price_kobo:100}).success,true);
+ assert.equal(itemSchema.safeParse({description:' ',quantity:1,unit_price_kobo:100}).success,false);
+ assert.equal(itemSchema.safeParse({image_path:'https://other.example/image.svg',quantity:1,unit_price_kobo:100}).success,false);
+ assert.equal(editOrderSchema.safeParse({...order,id,expected_revision:1}).success,true);
+ assert.equal(editOrderSchema.safeParse({...order,id}).success,false);
+ assert.equal(customerSchema.parse({name:'Contact',phone:'\u200e+234 801 234 5678\u200f'}).phone,'+234 801 234 5678');
+ assert.equal(invitationSchema.safeParse({email:'test@example.com',role:'staff'}).success,false);
+ assert.equal(invitationSchema.safeParse({name:'Sarah',email:'test@example.com',role:'staff'}).success,true);
 });

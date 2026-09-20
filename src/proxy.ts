@@ -4,7 +4,7 @@ import { configured, supabaseConfig } from '@/lib/supabase/config';
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   response.headers.set('Cache-Control', 'private, no-store');
-  const protectedRoute = request.nextUrl.pathname === '/onboarding' || request.nextUrl.pathname.startsWith('/merchant');
+  const protectedRoute = /^\/(onboarding|merchant|dashboard|orders|customers|more|expenses|analytics|payments|activity|settings)(\/|$)/.test(request.nextUrl.pathname);
   function loginRedirect() {
     const redirect = NextResponse.redirect(new URL('/login', request.url));
     response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
@@ -28,4 +28,4 @@ export async function proxy(request: NextRequest) {
   if (protectedRoute && !data?.claims) return loginRedirect();
   return response;
 }
-export const config = { matcher: ['/', '/login', '/onboarding', '/merchant/:path*', '/auth/:path*', '/legal/:path*'] };
+export const config = { matcher: ['/', '/login', '/onboarding', '/merchant/:path*', '/auth/:path*', '/legal/:path*', '/dashboard', '/orders/:path*', '/customers/:path*', '/more', '/expenses', '/analytics', '/payments', '/activity', '/settings/:path*'] };

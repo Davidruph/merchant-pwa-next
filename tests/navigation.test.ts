@@ -1,24 +1,30 @@
-import { test } from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import { merchantUrl, backDestination, recordVisit } from '../src/lib/navigation';
-test('navigation keeps URL state encoded and direct-entry back fallbacks inside the app',()=>{
- assert.equal(merchantUrl('orders',{q:'bags & shoes',page:2}),'/merchant?view=orders&q=bags+%26+shoes&page=2');
- assert.equal(backDestination('customer-detail'),'/merchant?view=customers');
- assert.equal(backDestination('order-detail'),'/merchant?view=orders');
- assert.equal(backDestination('order-request-payment','an-id'),'/merchant?view=order-detail&id=an-id');
- assert.equal(backDestination('order-request-payment'),'/merchant?view=orders');
- assert.equal(backDestination('new-order-fulfilment'),'/merchant?view=new-order-items');
- assert.equal(backDestination('analytics'),'/merchant?view=more');
+import {merchantUrl,backDestination,workspaceRoute} from '../src/lib/navigation';
+test('clean routes keep only meaningful search and filter state',()=>{
+ assert.equal(merchantUrl('orders',{q:'bags & shoes',page:2,view:'orders',status:'all',noise:'discard'}),'/orders?q=bags+%26+shoes&page=2');
+ assert.equal(merchantUrl('order-detail',{id:'one'}),'/orders/one');
+ assert.equal(merchantUrl('home'),'/dashboard');
+ assert.equal(merchantUrl('customers',{page:1,q:''}),'/customers');
+ for(const view of ['home','orders','customers','more','new-order-customer','new-order-items','new-order-fulfilment','settings-team','analytics','notifications'])assert.equal(workspaceRoute(merchantUrl(view).slice(1).split('/'))?.view,view);
+ assert.deepEqual(workspaceRoute(['orders','one','edit']),{view:'order-edit',id:'one'});
+ assert.equal(workspaceRoute(['orders','one','unknown']),null);
 });
-
-test('back tracking distinguishes repeat visits from browser history traversal',()=>{
- const first=recordVisit([],'view=orders&q=bags&page=2',false);
- const detail=recordVisit(first,'view=order-detail&id=one',false);
- const repeat=recordVisit(detail,'view=orders&q=bags&page=2',false);
- assert.equal(repeat.length,3);
- assert.deepEqual(recordVisit(repeat,'view=order-detail&id=one',true),detail);
- assert.deepEqual(recordVisit(detail,'view=orders&q=bags&page=2',true),first);
- assert.deepEqual(recordVisit(first,first[0],false),first);
- assert.deepEqual(recordVisit(detail,'view=home',true),['view=home']);
- assert.equal(recordVisit(Array.from({length:50},(_,i)=>String(i)),'next',false).length,50);
+test('explicit app back destinations cannot cycle through payment or wizard history',()=>{
+ assert.equal(backDestination('order-request-payment','one'),'/orders/one');
+ assert.equal(backDestination('order-detail','one'),'/orders');
+ assert.equal(backDestination('receipt','one'),'/orders/one');
+ assert.equal(backDestination('new-order-fulfilment'),'/orders/new/items');
+ assert.equal(backDestination('customer-detail'),'/customers');
+});
+import {navigationIntent,observeWorkspaceUrl,previousWorkspaceUrl,canReturnTo} from '../src/lib/workspace-history';
+test('child screens replace the order entry and preserve the list as the real back destination',()=>{
+ observeWorkspaceUrl('/orders?q=bag');observeWorkspaceUrl('/orders/one');
+ navigationIntent('replace');observeWorkspaceUrl('/orders/one/payment');
+ navigationIntent('replace');observeWorkspaceUrl('/orders/one');
+ assert.equal(previousWorkspaceUrl(),'/orders?q=bag');
+ assert.equal(canReturnTo(previousWorkspaceUrl(),'/orders','order-detail'),true);
+ assert.equal(canReturnTo('/orders/one/payment','/orders','order-detail'),false);
+ assert.equal(canReturnTo(undefined,'/orders','order-detail'),false);
+ navigationIntent('pop');observeWorkspaceUrl('/orders?q=bag');assert.equal(previousWorkspaceUrl(),undefined);
 });

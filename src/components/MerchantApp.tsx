@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { backDestination, recordVisit } from "@/lib/navigation";
-import Link from "next/link";
-import type { Customer, MerchantData, OrderItem } from "@/lib/domain/types";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import {navigationIntent,observeWorkspaceUrl,previousWorkspaceUrl,canReturnTo} from "@/lib/workspace-history";
+import { backDestination } from "@/lib/navigation";
+import Link from "./merchant/WorkspaceLink";
+import type { MerchantData } from "@/lib/domain/types";
 import { mutate, signOut, type ActionResult } from "@/lib/actions";
 import { customerSchema, itemSchema } from "@/lib/domain/schemas";
-import { BottomNav, TopBar, Card, Btn, fmt } from "./merchant/ui";
+import { BottomNav, TopBar, Card, Btn } from "./merchant/ui";
 import {
   OrderDetailScreen,
   ArrangeDeliveryScreen,
@@ -39,28 +40,22 @@ import {
 } from "./merchant/secondary-screens";
 import AnalyticsScreen from "./merchant/analytics-screen";
 import { EmptyState, Message } from "./ui/feedback";
+import EditOrder from "./merchant/EditOrder";
+import Receipt from "./merchant/Receipt";
+import AuditList from "./merchant/AuditList";
+import { InstallCard } from "./pwa/Install";
 import Sidebar from "./merchant/Sidebar";
+import { useOrderDraft, clearOrderDrafts } from "./merchant/useOrderDraft";
 export default function MerchantApp({ data }: { data: MerchantData }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const routeKey = searchParams.toString();
-  const visited = useRef<string[]>([]);
-  const traversing = useRef(false);
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  useEffect(()=>{const pop=()=>navigationIntent('pop');window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop);},[]);
+  useEffect(()=>observeWorkspaceUrl(`${pathname}${search?`?${search}`:''}`),[pathname,search]);
   useEffect(() => {
-    const onPopState = () => {
-      traversing.current = true;
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-  useEffect(() => {
-    visited.current = recordVisit(
-      visited.current,
-      routeKey,
-      traversing.current
-    );
-    traversing.current = false;
-  }, [routeKey]);
+    window.scrollTo({top:0,behavior:'instant'});
+    document.querySelector<HTMLElement>('[data-screen-heading]')?.focus({preventScroll:true});
+  }, [pathname]);
   useEffect(() => {
     if (!["home", "orders", "customers", "more"].includes(data.view)) {
       router.prefetch(backDestination(data.view, data.order?.id));
@@ -77,26 +72,23 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
       feedback.current?.focus();
     }
   }, [result]);
-  const [draft, setDraft] = useState<{
-    customer: Customer | null;
-    items: OrderItem[];
-  }>({ customer: null, items: [] });
-  const requestId = useRef<string | null>(null);
+  const [draft, setDraft] = useOrderDraft(data.userId,data.business.id);
+  const requestId = useRef<string | null>(draft.requestId ?? null);
   const [shareLink, setShareLink] = useState<{
     orderId: string;
     url: string;
   } | null>(null);
-  const go = (view: string, id?: string) => {
+  const go = (view: string, id?: string, replace = false) => {
     setResult(null);
-    startTransition(() => router.push(merchantUrl(view, id ? { id } : {})));
+    const shouldReplace=replace || view.startsWith("new-order-") || ["order-edit","order-request-payment","order-arrange-delivery","receipt"].includes(view);
+    navigationIntent(shouldReplace?"replace":"push");
+    startTransition(() => router[shouldReplace ? "replace" : "push"](merchantUrl(view, id ? { id } : {}),{scroll:true}));
   };
   const back = () => {
     setResult(null);
-    startTransition(() => {
-      if (visited.current.length > 1) {
-        router.back();
-      } else router.replace(backDestination(data.view, data.order?.id));
-    });
+    const destination=backDestination(data.view,data.order?.id);
+    if(canReturnTo(previousWorkspaceUrl(),destination,data.view)){navigationIntent('pop');startTransition(()=>router.back());}
+    else {navigationIntent('replace');startTransition(()=>router.replace(destination,{scroll:true}));}
   };
   const run = async (
     kind: Parameters<typeof mutate>[0],
@@ -121,9 +113,9 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
           requestId.current = null;
           setDraft({ customer: null, items: [] });
           // Completed wizard steps should not become the order's back destination.
-          visited.current = [];
-          go("order-detail", response.id);
-        } else if (next) go(next, data.order?.id);
+
+          go("order-detail", response.id, true);
+        } else if (next) go(next, data.order?.id, true);
       }
     } catch {
       setResult({
@@ -138,7 +130,8 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
   const startOrder = () => {
     setDraft({ customer: null, items: [] });
     requestId.current = null;
-    go("new-order-customer");
+    navigationIntent("push");
+    startTransition(()=>router.push(merchantUrl("new-order-customer")));
   };
   const view = data.view;
   const isTab = ["home", "orders", "customers", "more"].includes(view);
@@ -154,7 +147,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
     notifications: "Activity",
     "order-request-payment": "Request Payment",
     "customer-detail": data.customer?.name ?? "Customer",
-    receipt: "Order summary"
+    receipt: "Business receipt"
   };
   function content() {
     if (view === "home") return <HomeScreen data={data} />;
@@ -180,6 +173,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
             lock.current = true;
             setBusy(true);
             try {
+              clearOrderDrafts();
               const response = await signOut();
               if (response) setResult(response);
             } catch {
@@ -225,6 +219,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
       return (
         <NewOrderItems
           initialItems={draft.items}
+          onItemsChange={items=>setDraft({...draft,items})}
           customer={draft.customer}
           onBack={back}
           onNext={(items) => {
@@ -234,7 +229,8 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
               .max(100)
               .safeParse(
                 items.map((i) => ({
-                  description: i.description,
+                  image_path:i.imagePath,
+                description: i.description,
                   quantity: i.quantity,
                   unit_price_kobo: i.unitPrice
                 }))
@@ -256,9 +252,12 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
         <NewOrderFulfilment
           customer={draft.customer}
           items={draft.items}
+          initialFulfilment={draft.fulfilment}
+          onChange={fulfilment=>setDraft({...draft,fulfilment})}
           onBack={back}
           onConfirm={(method, address, fee) => {
-            requestId.current ??= crypto.randomUUID();
+            requestId.current ??= draft.requestId ?? crypto.randomUUID();
+            setDraft({...draft, requestId:requestId.current});
             void run("order", {
               request_id: requestId.current,
               ...(draft.customer!.id === "new"
@@ -270,6 +269,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
                   }
                 : { customer_id: draft.customer!.id }),
               items: draft.items.map((i) => ({
+                image_path:i.imagePath,
                 description: i.description,
                 quantity: i.quantity,
                 unit_price_kobo: i.unitPrice
@@ -292,6 +292,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
           />
         </div>
       );
+    if (view === "order-edit" && order) return <EditOrder key={`${order.id}:${order.revision}`} data={data} onBack={back}/>;
     if (view === "order-detail" && order)
       return (
         <OrderDetailScreen
@@ -357,12 +358,12 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
                   Customer contact details and delivery addresses remain
                   private.
                 </p>
-                <a
+                <Link prefetch={false}
                   className="text-primary text-sm font-semibold"
                   href="/merchant/export"
                 >
                   Export customers (NDJSON)
-                </a>
+                </Link>
               </Card>
               <Card>
                 <h2 className="font-semibold">Account security</h2>
@@ -388,11 +389,13 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
                 onClick={() => {
                   setDraft({ customer: data.customer, items: [] });
                   requestId.current = null;
-                  go("new-order-items");
+                  navigationIntent("push");
+                  startTransition(()=>router.push(merchantUrl("new-order-items")));
                 }}
               >
                 New order for this customer
               </Btn>
+              <h2 className="font-semibold">Customer activity</h2><AuditList events={data.audit}/>
               <h2 className="font-semibold">Order history</h2>
               {data.orders.length ? (
                 <OrderCards orders={data.orders} />
@@ -404,23 +407,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
               )}
             </>
           )}
-          {view === "receipt" && order && (
-            <Card>
-              <h2 className="font-bold">{order.number}</h2>
-              <p>{data.business.name}</p>
-              <p>{order.customer.name}</p>
-              {order.items.map((i, n) => (
-                <p key={n} className="text-sm mt-3">
-                  {i.description} × {i.quantity} —{" "}
-                  {fmt(i.quantity * i.unitPrice)}
-                </p>
-              ))}
-              <p className="font-bold mt-4">Total {fmt(order.total)}</p>
-              {order.simulated && (
-                <Message>Simulation — not proof of payment.</Message>
-              )}
-            </Card>
-          )}
+          {view === "receipt" && order && <Receipt key={`${order.id}:${order.revision}`} data={data}/>}
         </div>
       </>
     );
@@ -469,13 +456,15 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
           {content()}
         </fieldset>
         <Pagination data={data} />
+        {view === "home" && <div className="p-4"><InstallCard compact/></div>}
         {order && view === "order-detail" && (
-          <div className="px-4 pt-4">
+          <div className="px-4 pt-4 space-y-4">
+            {data.role !== "staff" && order.status === "awaiting_payment" && ["unpaid","failed"].includes(order.paymentStatus) && <Link replace className="block text-primary font-semibold" href={merchantUrl("order-edit",{id:order.id})}>Edit order →</Link>}
             <Link
               className="text-primary text-sm"
-              href={merchantUrl("receipt", { id: order.id })}
+              replace href={merchantUrl("receipt", { id: order.id })}
             >
-              View order summary
+              Business receipt
             </Link>
             <div className="mt-4">
               <Btn
@@ -520,9 +509,10 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
             </div>
           </div>
         )}
-        {isTab && (
+        {order && view === "order-detail" && <section className="p-4"><h2 className="font-semibold mb-3">Order activity</h2><AuditList events={data.audit}/></section>}
+        {(
           <BottomNav
-            active={view as "home" | "orders" | "customers" | "more"}
+            active={view === "home" ? "home" : view.includes("order") || view === "receipt" ? "orders" : view.includes("customer") ? "customers" : "more"}
             onNewOrder={startOrder}
           />
         )}

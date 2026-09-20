@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "./WorkspaceLink";
 import { merchantUrl } from "@/lib/navigation";
 import { useId } from "react";
 import type { OrderStatus, PaymentStatus } from "@/lib/domain/types";
@@ -479,12 +479,13 @@ export function TopBar({
       {onBack && (
         <button
           onClick={onBack}
+          aria-label="Back"
           className="p-1 -ml-1 text-ink-secondary hover:text-ink"
         >
           <Icon.Back />
         </button>
       )}
-      <h1 className="flex-1 text-lg font-semibold text-ink">{title}</h1>
+      <h1 data-screen-heading tabIndex={-1} className="flex-1 text-lg font-semibold text-ink">{title}</h1>
       {action}
     </div>
   );

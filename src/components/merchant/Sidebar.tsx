@@ -1,10 +1,10 @@
 'use client';
-import Link from 'next/link';
+import Link from './WorkspaceLink';
 import { merchantUrl } from '@/lib/navigation';
 export default function Sidebar({ view, business, manager, onNewOrder }: { view: string; business: string; manager: boolean; onNewOrder: () => void }) {
   const links = [['home', 'Home', '⌂'], ['orders', 'Orders', '▤'], ['customers', 'Customers', '♧'], ['expenses', 'Expenses', '↗'], ...(manager ? [['analytics', 'Analytics', '▥']] : []), ['more', 'More & settings', '⋯']];
   return <aside className="hidden lg:flex sticky top-0 h-screen w-60 shrink-0 flex-col border-r border-border bg-surface px-5 py-8">
-    <Link href="/merchant" className="brand px-2"><span className="brand-symbol">k</span>Kanti.</Link>
+    <Link href="/dashboard" className="brand px-2"><span className="brand-symbol">k</span>Kanti.</Link>
     <p className="mt-10 px-3 text-xs uppercase tracking-wider text-ink-secondary">Your workspace</p>
     <p className="px-3 mt-2 mb-7 font-semibold break-words">{business}</p>
     <button onClick={onNewOrder} className="mb-6 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white hover:bg-primary-hover">+ Create an order</button>

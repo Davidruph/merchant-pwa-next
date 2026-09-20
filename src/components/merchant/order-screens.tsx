@@ -1,6 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toKobo, customerSchema, itemSchema } from "@/lib/domain/schemas";
+import ItemEditor, { ItemImage } from "./ItemEditor";
+import ContactPicker from "./ContactPicker";
 import type {
   Order,
   OrderItem,
@@ -21,7 +23,7 @@ import {
   timeAgo,
   STATUS_LABEL
 } from "./ui";
-function MoneyInput({
+export function MoneyInput({
   value,
   onChange,
   label
@@ -140,7 +142,7 @@ export function OrderDetailScreen({
               <div key={i} className="flex items-start justify-between gap-3">
                 <div className="flex-1">
                   <p className="text-sm font-medium text-ink">
-                    {item.description}
+                    <ItemImage item={item}/>{item.description || 'Photo item'}
                   </p>
                   <p className="text-xs text-ink-secondary">
                     Qty {item.quantity} × {fmt(item.unitPrice)}
@@ -398,6 +400,7 @@ export function NewOrderCustomer({
         )}
         {creating && (
           <div className="flex flex-col gap-4">
+            <ContactPicker onSelect={contact=>{setNewName(contact.name);setNewPhone(contact.phone);setErrors({});}}/>
             <Input
               label="Full name"
               error={errors.name}
@@ -457,178 +460,22 @@ export function NewOrderCustomer({
   );
 }
 
-export function NewOrderItems({
-  customer,
-  initialItems = [],
-  onNext,
-  onBack
-}: {
-  customer: Customer;
-  initialItems?: OrderItem[];
-  onNext: (items: OrderItem[]) => void;
-  onBack: () => void;
-}) {
-  const [items, setItems] = useState<(OrderItem & { key: number })[]>(() =>
-    (initialItems.length
-      ? initialItems
-      : [{ description: "", quantity: 1, unitPrice: 0 }]
-    ).map((item, key) => ({ ...item, key }))
-  );
-  const nextKey = useRef(Math.max(1, initialItems.length));
-  const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-
-  const addItem = () => {
-    const key = nextKey.current++;
-    setItems((prev) => [
-      ...prev,
-      { key, description: "", quantity: 1, unitPrice: 0 }
-    ]);
-  };
-  const updateItem = (
-    index: number,
-    field: keyof OrderItem,
-    value: string | number
-  ) =>
-    setItems((prev) =>
-      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
-    );
-  const removeItem = (index: number) =>
-    setItems((prev) => prev.filter((_, i) => i !== index));
-
-  return (
-    <div className="flex flex-col pb-10">
-      <TopBar
-        title="New Order"
-        onBack={onBack}
-        action={<span className="text-xs text-ink-secondary">Step 2 of 3</span>}
-      />
-      <div className="px-4 py-3">
-        <div className="flex items-center gap-3 mb-4 p-3 bg-primary-soft rounded-xl">
-          <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-            {customer.name.charAt(0)}
-          </div>
-          <div>
-            <p className="font-semibold text-ink text-sm">{customer.name}</p>
-            <p className="text-xs text-ink-secondary">{customer.phone}</p>
-          </div>
-        </div>
-        <p className="text-sm font-medium text-ink mb-3">Order items</p>
-        <div className="flex flex-col gap-3 mb-3">
-          {items.map((item, i) => (
-            <div
-              key={item.key}
-              className="bg-surface border border-border rounded-2xl p-4"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs text-ink-secondary font-semibold uppercase tracking-wide">
-                  Item {i + 1}
-                </span>
-                {items.length > 1 && (
-                  <button
-                    onClick={() => removeItem(i)}
-                    className="text-danger text-xs"
-                  >
-                    <Icon.X />
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-col gap-2">
-                <input
-                  aria-label="Item description"
-                  placeholder="e.g. Black chiffon gown"
-                  value={item.description}
-                  onChange={(e) => updateItem(i, "description", e.target.value)}
-                  className="h-10 px-3 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-                />
-                <div className="flex gap-2">
-                  <div className="flex flex-col gap-1 flex-1">
-                    <label className="text-xs text-ink-secondary">Qty</label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="10000"
-                      step="1"
-                      aria-label="Quantity"
-                      placeholder="1"
-                      value={item.quantity}
-                      onChange={(e) =>
-                        updateItem(i, "quantity", Number(e.target.value))
-                      }
-                      className="h-10 px-3 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary tabular"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1 flex-[2]">
-                    <label className="text-xs text-ink-secondary">
-                      Unit price (₦)
-                    </label>
-                    <MoneyInput
-                      label="Unit price in naira"
-                      value={item.unitPrice}
-                      onChange={(value) => updateItem(i, "unitPrice", value)}
-                    />
-                  </div>
-                </div>
-                {!itemSchema.safeParse({
-                  description: item.description,
-                  quantity: item.quantity,
-                  unit_price_kobo: item.unitPrice
-                }).success &&
-                  (item.description ||
-                    item.quantity !== 1 ||
-                    item.unitPrice !== 0) && (
-                    <p className="text-xs text-danger">
-                      Enter a description, a whole quantity from 1–10,000, and a
-                      valid price.
-                    </p>
-                  )}
-                {item.description && item.unitPrice > 0 && (
-                  <p className="text-xs text-right text-ink-secondary tabular">
-                    = {fmt(item.quantity * item.unitPrice)}
-                  </p>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-        <button
-          disabled={items.length >= 100}
-          onClick={addItem}
-          className="w-full h-11 border border-dashed border-border rounded-2xl text-sm text-primary font-medium flex items-center justify-center gap-2 mb-4"
-        >
-          <Icon.Plus /> Add another item
-        </button>
-        {subtotal > 0 && (
-          <div className="flex items-center justify-between py-3 border-t border-border mb-4">
-            <span className="text-sm font-medium text-ink">Subtotal</span>
-            <span className="tabular font-bold text-ink">{fmt(subtotal)}</span>
-          </div>
-        )}
-        <Btn
-          full
-          onClick={() => onNext(items)}
-          disabled={
-            !items.every(
-              (i) =>
-                i.description.trim() &&
-                Number.isInteger(i.quantity) &&
-                i.quantity > 0 &&
-                Number.isInteger(i.unitPrice) &&
-                i.unitPrice >= 0
-            )
-          }
-        >
-          Continue to Fulfilment
-        </Btn>
-      </div>
-    </div>
-  );
+export function NewOrderItems({customer,initialItems=[],onItemsChange,onNext,onBack}:{customer:Customer;initialItems?:OrderItem[];onItemsChange:(items:OrderItem[])=>void;onNext:(items:OrderItem[])=>void;onBack:()=>void}) {
+ const items:OrderItem[]=initialItems.length?initialItems:[{clientKey:'first',description:'',quantity:1,unitPrice:0}];
+ const [uploading,setUploading]=useState(false);
+ const valid=items.every(item=>itemSchema.safeParse({description:item.description,image_path:item.imagePath,quantity:item.quantity,unit_price_kobo:item.unitPrice}).success);
+ return <div><TopBar title="New Order" onBack={onBack} action={<span className="text-xs">Step 2 of 3</span>}/><div className="p-4 space-y-4"><Card><p className="font-semibold">{customer.name}</p><p className="text-sm text-ink-secondary">{customer.phone}</p></Card><ItemEditor items={items} onChange={onItemsChange} onUploading={setUploading}/><p className="font-semibold text-right">Subtotal {fmt(items.reduce((sum,item)=>sum+item.quantity*item.unitPrice,0))}</p><Btn full disabled={!valid||uploading} onClick={()=>onNext(items)}>Continue to delivery</Btn></div></div>;
 }
 
 export function NewOrderFulfilment({
+  initialFulfilment, onChange,
+  customer,
   items,
   onConfirm,
   onBack
 }: {
+  initialFulfilment?:{method:"delivery"|"pickup";address:string;fee:number};
+  onChange:(value:{method:"delivery"|"pickup";address:string;fee:number})=>void;
   customer: Customer;
   items: OrderItem[];
   onConfirm: (
@@ -638,9 +485,11 @@ export function NewOrderFulfilment({
   ) => void;
   onBack: () => void;
 }) {
-  const [method, setMethod] = useState<"delivery" | "pickup">("delivery");
-  const [address, setAddress] = useState("");
-  const [fee, setFee] = useState(0);
+  const current=initialFulfilment??{method:'delivery' as const,address:'',fee:0};
+  const {method,address,fee}=current;
+  const setMethod=(method:'delivery'|'pickup')=>onChange({...current,method});
+  const setAddress=(address:string)=>onChange({...current,address});
+  const setFee=(fee:number)=>onChange({...current,fee});
   const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
   const total = subtotal + (method === "pickup" ? 0 : fee);
 
@@ -653,7 +502,7 @@ export function NewOrderFulfilment({
       />
       <div className="px-4 py-3 flex flex-col gap-4">
         <div>
-          <p className="text-sm font-medium text-ink mb-2">Fulfilment method</p>
+          <p className="font-semibold">{customer.name}</p><p className="text-sm text-ink-secondary mb-4">{customer.phone}</p><p className="text-sm font-medium text-ink mb-2">Fulfilment method</p>
           <div className="grid grid-cols-2 gap-2">
             {(["delivery", "pickup"] as const).map((m) => (
               <button
@@ -694,7 +543,7 @@ export function NewOrderFulfilment({
           {items.map((item, i) => (
             <div key={i} className="flex justify-between text-sm mb-2">
               <span className="text-ink-secondary">
-                {item.description} × {item.quantity}
+                {item.description || 'Photo item'} × {item.quantity}
               </span>
               <span className="tabular font-medium text-ink">
                 {fmt(item.quantity * item.unitPrice)}

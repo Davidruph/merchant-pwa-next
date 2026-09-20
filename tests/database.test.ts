@@ -12,6 +12,10 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  try {
  await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name));
+ alter table storage.objects enable row level security;
+ grant usage on schema storage to authenticated,anon;grant select,insert on storage.objects to authenticated;
  grant usage on schema auth,public to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;`);
  for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
  await db.query('insert into auth.users values ($1,$2,now()),($3,$4,now()),($5,$6,now())',[A,'a@example.com',B,'b@example.com',C,'c@example.com']);
@@ -29,7 +33,7 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  await rpc('simulate_payment',[ba,oa,'pay']);await rpc('simulate_payment',[ba,oa,'pay']);
  await rpc('advance_order',[ba,{id:oa,status:'ready'}]);await rpc('advance_order',[ba,{id:oa,status:'out_for_delivery',rider:'Rider',rider_phone:'+2348000000000'}]);
  await rpc('create_expense',[ba,{request_id:uuid(2),description:'Packaging',amount_kobo:1000,category:'Supplies',spent_on:today}]);
- await rpc('save_profile',[{name:'Draft'}]);await rpc('invite_member',[ba,{email:'c@example.com',role:'staff'}]);
+ await rpc('save_profile',[{name:'Draft'}]);await rpc('invite_member',[ba,{name:'Sarah',email:'c@example.com',role:'staff'}]);
  const token=await rpc('share_order',[ba,oa]);
  await t.test('legal acceptance is private, versioned and cannot forge identity or server timestamps',async()=>{
   await as(A);
@@ -130,6 +134,41 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
   const own=await rpc<BusinessAnalytics>('business_analytics',[bb,7,'Africa/Lagos']);assert.equal(own.summary.order_count,1);
   await as(C);await assert.rejects(rpc('business_analytics',[ba,7,'UTC']));
   await as('','anon');await assert.rejects(rpc('business_analytics',[ba,7,'UTC']));
+ });
+ await t.test('image-only orders, private storage, safe editing and named audit records',async()=>{
+  await as(A);await rpc('save_member_name',[ba,'David']);
+  const image=`${ba}/${A}/${uuid(90)}.webp`;
+  await db.query('insert into storage.objects(bucket_id,name) values ($1,$2)',['order-item-images',image]);
+  const imageOrder=await rpc('create_order',[ba,{...input,request_id:uuid(91),items:[{description:'',image_path:image,quantity:1,unit_price_kobo:500}]}]);
+  assert.equal((await db.query('select description,image_path from public.order_items where order_id=$1',[imageOrder])).rows.length,1);
+  await assert.rejects(rpc('create_order',[ba,{...input,request_id:uuid(92),items:[{description:'',quantity:1,unit_price_kobo:500}]}]));
+  await as(B);assert.equal((await db.query('select * from storage.objects where name=$1',[image])).rows.length,0);
+  await assert.rejects(db.query('insert into storage.objects(bucket_id,name) values ($1,$2)',['order-item-images',`${ba}/${B}/${uuid(93)}.webp`]));
+  await assert.rejects(rpc('create_order',[bb,{...input,customer_id:cb,request_id:uuid(94),items:[{description:'',image_path:image,quantity:1,unit_price_kobo:500}]}]));
+  await as(A);
+  const existing=(await db.query<{id:string}>('select id from public.order_items where order_id=$1',[imageOrder])).rows[0].id;
+  const edit={id:imageOrder,expected_revision:1,customer_id:ca,items:[{id:existing,description:'New name',image_path:image,quantity:2,unit_price_kobo:700},{description:'Extra',quantity:1,unit_price_kobo:100}],fulfilment:'pickup',address:'',delivery_fee_kobo:0};
+  assert.equal(await rpc('edit_order',[ba,edit]),imageOrder);
+  const updated=(await db.query<{total_kobo:number;revision:number}>('select total_kobo,revision from public.orders where id=$1',[imageOrder])).rows[0];
+  assert.equal(Number(updated.total_kobo),1500);assert.equal(Number(updated.revision),2);
+  await assert.rejects(rpc('edit_order',[ba,edit]));
+  await rpc('edit_order',[ba,{...edit,expected_revision:2,items:[edit.items[0]]}]);
+  assert.equal((await db.query('select id from public.order_items where order_id=$1',[imageOrder])).rows.length,1);
+  await rpc('record_receipt',[ba,imageOrder]);
+  const audits=await db.query<{actor_id:string;actor_name:string;action:string}>('select actor_id,actor_name,action from public.audit_events where order_id=$1',[imageOrder]);
+  assert.ok(audits.rows.some(row=>row.action==='removed'));assert.ok(audits.rows.some(row=>row.action==='generated_receipt'));
+  assert.ok(audits.rows.every(row=>row.actor_id===A&&row.actor_name==='David'));
+  await rpc('save_member_name',[ba,'David Updated']);
+  assert.equal((await db.query<{actor_name:string}>('select actor_name from public.audit_events where order_id=$1 limit 1',[imageOrder])).rows[0].actor_name,'David');
+  await as(C);await assert.rejects(rpc('edit_order',[ba,{...edit,expected_revision:3}]));
+  await rpc('save_member_name',[ba,'Sarah']);await rpc('record_receipt',[ba,imageOrder]);
+  assert.equal((await db.query<{actor_name:string}>('select actor_name from public.audit_events where actor_id=$1 and order_id=$2',[C,imageOrder])).rows[0].actor_name,'Sarah');
+  await as(A);await rpc('simulate_payment',[ba,imageOrder,'request']);await assert.rejects(rpc('edit_order',[ba,{...edit,expected_revision:3}]));
+  await rpc('simulate_payment',[ba,imageOrder,'pay']);await assert.rejects(rpc('edit_order',[ba,{...edit,expected_revision:3}]));
+  await assert.rejects(db.query('insert into public.audit_events(business_id,actor_name,action,resource,resource_id) values ($1,$2,$3,$4,$5)',[ba,'Forged','created','orders',imageOrder]));
+  await as(B);assert.equal((await db.query('select * from public.audit_events where business_id=$1',[ba])).rows.length,0);
+  await as('','anon');await assert.rejects(db.query('select * from storage.objects'));await assert.rejects(db.query('select * from public.audit_events'));
+  await as(A);
  });
  await t.test('business deletion requires the owner and exact confirmation and deletes dependent records atomically',async()=>{
   await as(B);await assert.rejects(rpc('delete_business',[ba,business.name]));
