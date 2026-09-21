@@ -1,3 +1,4 @@
+import { ThemePicker } from "@/components/theme/Theme";
 import Link from 'next/link';
 import { PrivacySettingsButton } from '@/components/legal/PrivacyControls';
 
@@ -18,7 +19,7 @@ const questions = [
 ];
 export default function LandingPage() {
   return <div className="landing">
-    <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-white focus:p-4">Skip to content</a>
+    <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-surface focus:p-4">Skip to content</a>
     <header className="landing-nav landing-wrap">
       <Link href="/" className="brand" aria-label="Kanti home"><span className="brand-symbol">k</span>Kanti<span className="brand-dot">.</span></Link>
       <nav aria-label="Main navigation" className="landing-nav-links"><a href="#features">Why Kanti</a><a href="#how-it-works">How it works</a></nav>
@@ -59,6 +60,6 @@ export default function LandingPage() {
       </section>
       <section className="landing-wrap"><div className="landing-cta"><span className="cta-spark" aria-hidden="true">✳</span><p className="landing-eyebrow">HERE’S TO YOUR NEXT CHAPTER</p><h2>Your next order.<br/>A more organised day.</h2><Link href="/login" className="landing-button">Set up my business <span aria-hidden="true">↗</span></Link><p>Sign in with your email, set up your business and create your first order.</p></div></section>
     </main>
-    <footer className="landing-wrap landing-footer"><Link href="/" className="brand"><span className="brand-symbol">k</span>Kanti.</Link><p>Made for the business you’re building.</p><Link href="/login">Let’s get started ↗</Link><div className="landing-legal-footer"><p>© {new Date().getFullYear()} Kanti. All rights reserved.</p><nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2"><Link href="/terms">Terms & conditions</Link><Link href="/privacy">Privacy notice</Link><PrivacySettingsButton/></nav></div></footer>
+    <footer className="landing-wrap landing-footer"><Link href="/" className="brand"><span className="brand-symbol">k</span>Kanti.</Link><p>Made for the business you’re building.</p><Link href="/login">Let’s get started ↗</Link><div className="landing-legal-footer"><p>© {new Date().getFullYear()} Kanti. All rights reserved.</p><nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2"><Link href="/terms">Terms & conditions</Link><Link href="/privacy">Privacy notice</Link><PrivacySettingsButton/><ThemePicker/></nav></div></footer>
   </div>;
 }

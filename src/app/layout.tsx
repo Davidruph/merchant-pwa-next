@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
+import { ThemeSupport } from "@/components/theme/Theme";
+import { themeScript } from "@/lib/theme-script";
 import { PwaSupport } from "@/components/pwa/Install";
 import PrivacyControls from "@/components/legal/PrivacyControls";
 
@@ -19,11 +22,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <Script id="kanti-theme-init" strategy="beforeInteractive">{themeScript}</Script>
         {children}
         <PrivacyControls />
         <PwaSupport />
+        <ThemeSupport />
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { ThemePicker } from "@/components/theme/Theme";
 import { InstallCard } from "@/components/pwa/Install";
 import { PrivacySettingsButton } from "@/components/legal/PrivacyControls";
 import { useRef, useState } from "react";
@@ -374,6 +375,7 @@ export function MoreScreen({
           </div>
         </div>
       </Card>
+      <Card><ThemePicker/><p className="mt-2 text-xs text-ink-secondary">Choose a theme for this device, or follow its system setting.</p></Card>
       {error && <Message error>{error}</Message>}
       {data.businesses.length > 1 && (
         <label className="block text-sm">

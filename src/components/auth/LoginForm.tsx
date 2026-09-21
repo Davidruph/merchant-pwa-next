@@ -1,4 +1,5 @@
 "use client";
+import { ThemePicker } from "@/components/theme/Theme";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
@@ -206,6 +207,7 @@ export default function LoginForm({
         </Link>{" "}
         before your first visit to the workspace.
       </p>
+      <ThemePicker/>
     </main>
   );
 }

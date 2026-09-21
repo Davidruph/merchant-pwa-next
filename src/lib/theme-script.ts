@@ -1,0 +1,2 @@
+// Runs before hydration through next/script. No user text is interpolated.
+export const themeScript = `(function(){var p='system';try{var s=localStorage.getItem('kanti-theme');if(s==='light'||s==='dark')p=s;}catch(e){}var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.dataset.themePreference=p;})();`;

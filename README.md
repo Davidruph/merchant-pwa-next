@@ -115,3 +115,5 @@ Unreferenced photos (for example from abandoned drafts or deleted businesses) st
 ### Verification
 
 Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build -- --webpack`, `npm run test:http`, and `npm run test:browser` (Chrome installed). PostgreSQL tests execute actual migrations and verify RLS, image references, immutable audit identity, revision conflicts and paid-order locks. Playwright exercises the actual merchant components with isolated transport doubles, plus public pages and PWA offline behaviour against the production Next server; it uses desktop and phone viewports. The harness lives outside `src` and introduces no production authentication bypass. Hosted Supabase uploads/authentication, native OS sharing, real phone contacts and physical iOS/Android installation require a final device check after deployment.
+
+Appearance supports Light, Dark and System under More, on the login page and in the landing footer. The preference is local to the browser; System follows device changes. Receipts retain light paper colours for printing and PDF export.
