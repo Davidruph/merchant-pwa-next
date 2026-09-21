@@ -8,7 +8,7 @@ function subscribe(notify:()=>void) { window.addEventListener(EVENT,notify);wind
 const memory = new Map<string,string>();
 export function useOrderDraft(userId:string,businessId:string) {
  const key=`kanti-draft:${userId}:${businessId}`;
- const raw=useSyncExternalStore(subscribe,()=>{try{return sessionStorage.getItem(key)??memory.get(key)??null;}catch{return memory.get(key)??null;}},()=>null);
+ const raw=useSyncExternalStore(subscribe,()=>{try{return memory.get(key)??sessionStorage.getItem(key)??null;}catch{return memory.get(key)??null;}},()=>null);
  let draft=EMPTY;
  try { if(raw) { const saved=JSON.parse(raw); if(saved.customer && Array.isArray(saved.items)) draft=saved; } } catch {}
  function setDraft(next:OrderDraft) { const data=JSON.stringify(next);memory.set(key,data);try{sessionStorage.setItem(key,data);}catch{}window.dispatchEvent(new Event(EVENT)); }

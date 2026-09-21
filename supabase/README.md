@@ -9,8 +9,12 @@ Apply all SQL files in `migrations/` in filename order to the fresh Supabase pro
 5. `202609170005_business_deletion.sql`: atomic owner-confirmed business deletion.
 6. `202609180001_business_accounts.sql`: optional bank account numbers with manager-only access and updated onboarding/settings transactions.
 7. `202609180002_business_analytics.sql`: payment completion timestamps and tenant-scoped, timezone-aware analytics.
-
 8. `202609180003_legal_acceptance.sql`: immutable, account-scoped terms acceptance with database-generated timestamps. Apply before deploying the acceptance gate.
+
+9. `202609200001_orders_team_activity.sql`: item image references, optional descriptions for photo items, revision-checked order editing, named invitations/members, and immutable audit events. Existing orders and legacy invitations remain valid.
+10. `202609200002_item_image_storage.sql`: private image bucket and member-scoped immutable uploads. Requires Supabase’s existing `storage` schema.
+
+Apply the two September 20 migrations before deploying the new order/team UI. `storage` is provided by hosted Supabase; the tests supply a minimal fixture for policy checks. Do not apply test fixtures to production.
 
 Use the dashboard SQL editor or the authenticated Supabase CLI. Application publishable keys cannot apply DDL migrations. No service-role key is necessary in the app.
 

@@ -2,9 +2,19 @@ import Link from 'next/link';
 import { PrivacySettingsButton } from '@/components/legal/PrivacyControls';
 
 const features = [
-  ['01', 'Orders, without the loose ends.', 'Keep customer details, items and delivery steps together. Know what needs your attention next.', 'Orders & fulfilment', '↗'],
-  ['02', 'Know where your money goes.', 'Record expenses and compare business activity across 7, 30 or 90 days. Make your next move with more clarity.', 'Expenses & insights', '↗'],
-  ['03', 'A little more teamwork.', 'Invite your people, assign roles and give everyone a shared view of the work ahead.', 'Customers & team', '↗'],
+  ['01', 'Every order. Every detail.', 'Capture items with a name, a photo or both. Keep quantities, prices, delivery fees and pickup details together, so your team knows exactly what to prepare.', 'Orders & fulfilment', '↗'],
+  ['02', 'Make the next order easier.', 'Save customer names and contact details, see their order history and start their next order from their profile. Spend less time asking for the same information.', 'Customer relationships', '↗'],
+  ['03', 'Send a receipt you’re proud of.', 'Create an itemised receipt with your business details, product photos and a clear total. Download it as an image, or print and save as PDF.', 'Professional receipts', '↗'],
+  ['04', 'Know where the money goes.', 'Record everyday costs by category and see which expenses add up. Keep the figures close when you’re planning your next purchase or reviewing your spending.', 'Expense tracking', '↗'],
+  ['05', 'Make your next move with context.', 'Compare 7, 30 or 90 days of business activity. See order trends, average order value and your most-ordered products to help decide what deserves your attention.', 'Business insights', '↗'],
+  ['06', 'Give your team a shared picture.', 'Invite teammates by name, assign admin or staff roles and see who changed what in the activity history. Keep handovers clear as your business grows.', 'Team & accountability', '↗'],
+];
+const questions = [
+  ['Who is Kanti for?', 'Kanti is built for Nigerian merchants who want a clearer way to manage customer orders. Whether you sell clothing, food, beauty products or handmade goods, you can keep items, customers and fulfilment details in one place.'],
+  ['Can I use it alongside WhatsApp or Instagram?', 'Yes. Keep talking to customers where they already reach you, then add their order details to Kanti yourself. Kanti gives you a place to organise the work after the conversation; it does not automatically import messages or orders.'],
+  ['Can my team work with me?', 'Yes. Invite teammates and assign roles for the work they do. Owners and admins can review business analytics and edit eligible unpaid orders, while the activity history helps you follow changes.'],
+  ['Do I need to download anything?', 'Start in your browser on a phone, tablet or laptop. You can also add Kanti to your iPhone or Android home screen for quick access. An internet connection is needed to load your business data and save changes.'],
+  ['Can I keep a copy of my records?', 'You can download or print individual order receipts and export your customer records from Privacy & Security in the app.'],
 ];
 export default function LandingPage() {
   return <div className="landing">
@@ -19,9 +29,9 @@ export default function LandingPage() {
         <div className="hero-copy">
           <p className="landing-eyebrow"><span className="status-dot"/> MADE FOR YOUR EVERYDAY BUSINESS</p>
           <h1>Small business.<br/>Big dreams.<br/><span>Less wahala.</span></h1>
-          <p className="hero-description">From “I want to order” to “delivered.” Bring your orders, customers and daily business into one calm, organised space.</p>
-          <div className="hero-actions"><Link href="/login" className="landing-button">Let’s get to business <span aria-hidden="true">↗</span></Link><a href="#how-it-works" className="landing-text-link">Take a look <span aria-hidden="true">↓</span></a></div>
-          <p className="hero-footnote">Built for Nigerian merchants. Ready wherever you work.</p>
+          <p className="hero-description">Turn “I want to order” into a clear plan. Manage orders, remember your customers, create professional receipts and see how business is going—all in one place.</p>
+          <div className="hero-actions"><Link href="/login" className="landing-button">Organise my business <span aria-hidden="true">↗</span></Link><a href="#how-it-works" className="landing-text-link">Take a look <span aria-hidden="true">↓</span></a></div>
+          <p className="hero-footnote">Built for Nigerian merchants. For your phone, tablet and laptop.</p>
         </div>
         <div className="hero-art" aria-label="Illustration of an order moving from received to delivered">
           <div className="art-orbit"/><span className="art-spark" aria-hidden="true">✳</span>
@@ -38,12 +48,16 @@ export default function LandingPage() {
       </section>
       <div className="landing-ribbon"><div className="landing-wrap"><span>Less chasing.</span><span aria-hidden="true">✦</span><span>More clarity.</span><span aria-hidden="true">✦</span><span>Room to grow.</span></div></div>
       <section id="features" className="landing-wrap landing-section">
-        <div className="section-heading"><div><p className="landing-eyebrow">YOUR BUSINESS HAS ENOUGH MOVING PARTS</p><h2>Make the everyday<br/>feel a little lighter.</h2></div><p>You bring the ambition. Kanti helps you stay on top of the details that keep your business moving.</p></div>
+        <div className="section-heading"><div><p className="landing-eyebrow">YOUR BUSINESS HAS ENOUGH MOVING PARTS</p><h2>Make the everyday<br/>feel a little lighter.</h2></div><p>Less time piecing together chats and notes. More time preparing orders, looking after customers and deciding what comes next.</p></div>
         <div className="feature-grid">{features.map(([number, title, description, tag, arrow]) => <article className="feature-card" key={number}><div className="feature-top"><span>{number}</span><span aria-hidden="true">{arrow}</span></div><p className="feature-tag">{tag}</p><h3>{title}</h3><p>{description}</p></article>)}</div>
       </section>
       <section id="how-it-works" className="workflow-section"><div className="landing-wrap workflow-grid"><div><p className="landing-eyebrow">LESS ADMIN. MORE DOING.</p><h2>From first hello<br/>to final delivery.</h2><p className="workflow-intro">A simple rhythm for the work you already do. All in one place, from your first order onward.</p><Link href="/login" className="landing-text-link">Find your flow <span aria-hidden="true">↗</span></Link></div><ol className="workflow-steps">{[['Make it yours', 'Sign in and set up your business. Invite your team when you’re ready.'], ['Bring the details together', 'Add a customer, create an order and keep track of fulfilment.'], ['See what’s working', 'Review order trends, popular products and recorded expenses to plan your next move.']].map(([title, description], i) => <li key={title}><span>0{i + 1}</span><div><h3>{title}</h3><p>{description}</p></div></li>)}</ol></div></section>
-      <section className="landing-wrap landing-section device-section"><div className="device-art" aria-hidden="true"><div className="device-desktop"><div className="device-toolbar"><i/><i/><i/></div><div className="device-screen"><div className="device-sidebar">k<div/><div/><div/></div><div className="device-content"><span>Your business, at a glance</span><div className="device-stats"><i/><i/><i/></div><div className="device-chart">{[35,55,42,75,62,88,100].map((height,index)=><i key={index} style={{height:`${height}%`}}/>)}</div></div></div></div><div className="device-phone"><span>k</span><i/><i/><i/><b>All together.</b></div></div><div><p className="landing-eyebrow">AT YOUR DESK. ON THE MOVE.</p><h2>Your shop doesn’t<br/>stand still.<br/><span>Neither should you.</span></h2><p>Start on your laptop. Check in on your phone. Keep your business close on the screen that works for you.</p></div></section>
-      <section className="landing-wrap"><div className="landing-cta"><span className="cta-spark" aria-hidden="true">✳</span><p className="landing-eyebrow">HERE’S TO YOUR NEXT CHAPTER</p><h2>A little more organised.<br/>A lot more possible.</h2><Link href="/login" className="landing-button">Make room for what’s next <span aria-hidden="true">↗</span></Link><p>Start with your email. Build at your own pace.</p></div></section>
+      <section className="landing-wrap landing-section device-section"><div className="device-art" aria-hidden="true"><div className="device-desktop"><div className="device-toolbar"><i/><i/><i/></div><div className="device-screen"><div className="device-sidebar">k<div/><div/><div/></div><div className="device-content"><span>Your business, at a glance</span><div className="device-stats"><i/><i/><i/></div><div className="device-chart">{[35,55,42,75,62,88,100].map((height,index)=><i key={index} style={{height:`${height}%`}}/>)}</div></div></div></div><div className="device-phone"><span>k</span><i/><i/><i/><b>All together.</b></div></div><div><p className="landing-eyebrow">AT YOUR DESK. ON THE MOVE.</p><h2>Your shop doesn’t<br/>stand still.<br/><span>Neither should you.</span></h2><p>Prepare orders at your desk, check customer details on your phone and review the bigger picture on your tablet. Add Kanti to your iPhone or Android home screen to keep your business a tap away.</p></div></section>
+      <section className="landing-wrap landing-section landing-faq" aria-labelledby="questions-title">
+        <div className="section-heading"><div><p className="landing-eyebrow">A FEW THINGS YOU MIGHT BE WONDERING</p><h2 id="questions-title">Built around<br/>your working day.</h2></div><p>Start with the orders you have today. Bring your team and build better routines as you go.</p></div>
+        <div className="landing-questions">{questions.map(([question, answer])=><details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
+      </section>
+      <section className="landing-wrap"><div className="landing-cta"><span className="cta-spark" aria-hidden="true">✳</span><p className="landing-eyebrow">HERE’S TO YOUR NEXT CHAPTER</p><h2>Your next order.<br/>A more organised day.</h2><Link href="/login" className="landing-button">Set up my business <span aria-hidden="true">↗</span></Link><p>Sign in with your email, set up your business and create your first order.</p></div></section>
     </main>
     <footer className="landing-wrap landing-footer"><Link href="/" className="brand"><span className="brand-symbol">k</span>Kanti.</Link><p>Made for the business you’re building.</p><Link href="/login">Let’s get started ↗</Link><div className="landing-legal-footer"><p>© {new Date().getFullYear()} Kanti. All rights reserved.</p><nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2"><Link href="/terms">Terms & conditions</Link><Link href="/privacy">Privacy notice</Link><PrivacySettingsButton/></nav></div></footer>
   </div>;

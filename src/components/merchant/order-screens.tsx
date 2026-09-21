@@ -77,7 +77,7 @@ export function OrderDetailScreen({
   onAdvanceStatus: (o: Order) => void;
 }) {
   return (
-    <div className="flex flex-col pb-28">
+    <div className="flex flex-col">
       <TopBar title={order.number} onBack={onBack} />
       <div className="px-4 py-4 flex flex-col gap-4">
         {/* Status banner */}

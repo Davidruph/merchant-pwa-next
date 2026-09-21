@@ -25,7 +25,7 @@ try {
     "/merchant?view=orders",
     "/onboarding",
     "/merchant/export",
-    "/legal/accept"
+    "/legal/accept", "/dashboard", "/orders", "/orders/new", "/customers", "/settings/team"
   ]) {
     const response = await fetch(`http://localhost:${port}${path}`, {
       redirect: "manual"
@@ -67,6 +67,12 @@ try {
   assert.equal(login.status, 200);
   assert.match(await login.text(), /Send sign-in code/);
   console.log("PASS login form renders");
+  const manifest=await fetch(`http://localhost:${port}/manifest.webmanifest`);
+  const app=await manifest.json();assert.equal(app.name,'Kanti');assert.equal(app.display,'standalone');assert.equal(app.start_url,'/dashboard');
+  for(const icon of app.icons)assert.equal((await fetch(`http://localhost:${port}${icon.src}`)).status,200);
+  const worker=await fetch(`http://localhost:${port}/sw.js`);assert.equal(worker.status,200);assert.match(worker.headers.get('cache-control'),/no-store/);
+  assert.equal((await fetch(`http://localhost:${port}/offline.html`)).status,200);
+  console.log('PASS manifest, icons, service worker and offline page');
   const cancelled = await fetch(
     `http://localhost:${port}/auth/callback?error=access_denied`,
     { redirect: "manual" }

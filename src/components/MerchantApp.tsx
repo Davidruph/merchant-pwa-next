@@ -452,11 +452,11 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
             ))}
           </div>
         )}
+        {view === "home" && <div className="p-4"><InstallCard compact/></div>}
         <fieldset disabled={busy} className="min-w-0">
           {content()}
         </fieldset>
         <Pagination data={data} />
-        {view === "home" && <div className="p-4"><InstallCard compact/></div>}
         {order && view === "order-detail" && (
           <div className="px-4 pt-4 space-y-4">
             {data.role !== "staff" && order.status === "awaiting_payment" && ["unpaid","failed"].includes(order.paymentStatus) && <Link replace className="block text-primary font-semibold" href={merchantUrl("order-edit",{id:order.id})}>Edit order →</Link>}

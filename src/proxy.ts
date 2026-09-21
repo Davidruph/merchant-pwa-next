@@ -4,7 +4,7 @@ import { configured, supabaseConfig } from '@/lib/supabase/config';
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   response.headers.set('Cache-Control', 'private, no-store');
-  const protectedRoute = /^\/(onboarding|merchant|dashboard|orders|customers|more|expenses|analytics|payments|activity|settings)(\/|$)/.test(request.nextUrl.pathname);
+  const protectedRoute = /^\/(onboarding|legal|merchant|dashboard|orders|customers|more|expenses|analytics|payments|activity|settings)(\/|$)/.test(request.nextUrl.pathname);
   function loginRedirect() {
     const redirect = NextResponse.redirect(new URL('/login', request.url));
     response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));

@@ -20,8 +20,9 @@ test('customer → image-only order → edit → receipt; navigation survives re
  await page.screenshot({path:test.info().outputPath('order-details.png'),fullPage:true});
  await page.getByRole('link',{name:'Edit order →'}).click();await page.getByLabel('Item name',{exact:false}).first().fill('Blue bag');await page.getByLabel('Quantity',{exact:true}).first().fill('2');await page.getByRole('button',{name:'Remove item 2',exact:true}).click();
  await page.getByRole('button',{name:'Save changes'}).click();await expect(page.getByText('Blue bag',{exact:true})).toBeVisible();
- await page.getByRole('link',{name:'Business receipt',exact:true}).click();await page.getByRole('button',{name:'Generate shareable receipt'}).click();await expect(page.getByRole('button',{name:'Download receipt'})).toBeVisible();
+ await page.getByRole('link',{name:'Business receipt',exact:true}).click();await expect(page.getByRole('button',{name:'Download receipt'})).toBeVisible();await expect(page.getByRole('button',{name:'Share receipt',exact:true})).toHaveCount(0);
  const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Download receipt'}).click();expect((await downloadPromise).suggestedFilename()).toContain('receipt.png');
+ await page.evaluate(()=>{window.print=()=>{sessionStorage.setItem('receipt-printed','yes');};});await page.getByRole('button',{name:'Print / save PDF'}).click();await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('receipt-printed'))).toBe('yes');
  await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page).toHaveURL(/\/orders$/);
  await expect(page.getByRole('link',{name:'Customers',exact:true})).toBeVisible();expect(errors).toEqual([]);
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);expect(overflow).toBe(false);
@@ -53,4 +54,16 @@ test('public app keeps analytics optional and serves safe PWA offline fallback',
  const manifest=await page.request.get('http://127.0.0.1:3211/manifest.webmanifest');expect((await manifest.json()).name).toBe('Kanti');
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  await context.setOffline(true);await page.goto('http://127.0.0.1:3211/orders');await expect(page.getByRole('heading',{name:'You’re offline'})).toBeVisible();await context.setOffline(false);
+});
+test('iPhone install guide explains hidden Share and stays dismissible',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1'}));
+ await page.goto('/dashboard');
+ const guide=page.getByText('Show me how to install',{exact:true});await expect(guide).toBeVisible();
+ const box=await guide.boundingBox();expect(box!.y).toBeLessThan(400);
+ await guide.click();await expect(page.getByText('More (…)',{exact:true})).toBeVisible();await expect(page.getByText('a square with an upward arrow.')).toBeVisible();
+ await page.getByText('Still can’t find the browser buttons?').click();await expect(page.getByRole('button',{name:'Copy website address'})).toBeVisible();
+ await page.getByRole('button',{name:'Dismiss install suggestion for seven days'}).click();await page.reload();await expect(guide).toHaveCount(0);
+});
+test('installed iPhone hides install invitation',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));await page.goto('/dashboard');await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await expect(page.getByRole('heading',{name:'Install Kanti'})).toHaveCount(0);
 });

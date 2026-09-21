@@ -161,3 +161,13 @@ input, select, textarea { max-width: 100%; min-width: 0; }
  .receipt-paper tr { break-inside: avoid; }
  aside, .receipt-controls, nav, [role=status], body > section { display: none !important; }
 }
+
+/* Landing feature detail and practical buying questions. */
+.feature-card:nth-child(3n + 2) { background: #f3eadf; border-color: #ecdfcf; }
+.feature-card:nth-child(3n) { background: #e5eeea; border-color: #d7e6df; }
+.landing-questions { border-top: 1px solid #d7ded8; }
+.landing-questions details { border-bottom: 1px solid #d7ded8; padding: 8px 0; }
+.landing-questions summary { cursor: pointer; padding: 20px 8px; font-size: 18px; font-weight: 600; }
+.landing-questions summary:focus-visible { outline: 2px solid #0c6b58; outline-offset: 2px; border-radius: 8px; }
+.landing-questions details > p { max-width: 760px; padding: 0 8px 20px; color: #5b6472; line-height: 1.8; }
+@media (min-width: 768px) and (max-width: 1023px) { .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
