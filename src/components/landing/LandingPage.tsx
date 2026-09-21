@@ -1,7 +1,15 @@
+import LandingMotion from './LandingMotion';
+import OrderJourney from './OrderJourney';
 import { ThemePicker } from "@/components/theme/Theme";
 import Link from 'next/link';
 import { PrivacySettingsButton } from '@/components/legal/PrivacyControls';
 
+const everydayProblems = [
+  { moment: 'When an order comes through a chat', title: 'The conversation is easy. Keeping the details together isn’t.', problem: 'An item photo in one message. A delivery address further down. A price you have to scroll back to find.', help: 'Create one order with the customer, items, prices and fulfilment details, then share its link. Keep the conversation where it started and the order somewhere you can find it.' },
+  { moment: 'When a customer says they have paid', title: 'A screenshot still leaves you with a job to do.', problem: 'You need to know which order the payment belongs to, whether the money arrived and what fees affect your takings.', help: 'Choose online checkout with automatic payment confirmation, or check your account and record a direct transfer or cash payment yourself. See the payment method and keep a clear receipt.' },
+  { moment: 'When someone else helps with the orders', title: 'Your team shouldn’t have to ask you for every update.', problem: 'Who confirmed the payment? Is this order being prepared? Has it gone out for delivery?', help: 'Give teammates access to the orders they work on. Follow fulfilment progress and use the activity history to see who made a change.' },
+  { moment: 'When it is time to plan the next week', title: 'A busy week should leave you with more than a feeling.', problem: 'You have been selling, buying supplies and paying for deliveries. Now you need to decide what to focus on next.', help: 'Review recorded sales, everyday expenses and your most-ordered products. Use those figures to guide spending and follow up on unpaid orders.' },
+];
 const features = [
   ['01', 'Every order. Every detail.', 'Capture items with a name, a photo or both. Keep quantities, prices, delivery fees and pickup details together, so your team knows exactly what to prepare.', 'Orders & fulfilment', '↗'],
   ['02', 'Make the next order easier.', 'Save customer names and contact details, see their order history and start their next order from their profile. Spend less time asking for the same information.', 'Customer relationships', '↗'],
@@ -18,11 +26,11 @@ const questions = [
   ['Can I keep a copy of my records?', 'You can download or print individual order receipts and export your customer records from Privacy & Security in the app.'],
 ];
 export default function LandingPage() {
-  return <div className="landing">
+  return <LandingMotion>
     <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-surface focus:p-4">Skip to content</a>
     <header className="landing-nav landing-wrap">
       <Link href="/" className="brand" aria-label="Kanti home"><span className="brand-symbol">k</span>Kanti<span className="brand-dot">.</span></Link>
-      <nav aria-label="Main navigation" className="landing-nav-links"><a href="#features">Why Kanti</a><a href="#how-it-works">How it works</a></nav>
+      <nav aria-label="Main navigation" className="landing-nav-links"><a href="#our-story">Why Kanti</a><a href="#features">Features</a><a href="#how-it-works">How it works</a></nav>
       <div className="flex items-center gap-3 sm:gap-6"><Link href="/login" className="text-sm font-semibold">Sign in</Link><Link href="/login" className="landing-button small">Get started <span aria-hidden="true">↗</span></Link></div>
     </header>
     <main id="main-content">
@@ -40,7 +48,7 @@ export default function LandingPage() {
             <div className="flex items-center justify-between gap-3"><span className="brand text-xl"><span className="brand-symbol small-symbol">k</span>Kanti.</span><span className="preview-label">PRODUCT PREVIEW</span></div>
             <div className="preview-heading"><p>Your business, in motion</p><h2>Everything in its place.</h2></div>
             <div className="preview-order"><span className="parcel-icon" aria-hidden="true">▧</span><div><strong>A new order. A new possibility.</strong><p>Customer details · Items · Delivery</p></div></div>
-            <ol className="order-timeline">{[['Order received', 'Every detail, captured.'], ['Preparing with care', 'Your team knows what’s next.'], ['Out for delivery', 'Keep things moving.'], ['Delivered', 'Another happy customer.']].map(([title, text], index) => <li key={title} style={{ '--step': index } as React.CSSProperties}><span className="timeline-check" aria-hidden="true">✓</span><div><strong>{title}</strong><p>{text}</p></div>{index === 3 && <span className="tiny-star" aria-hidden="true">✦</span>}</li>)}</ol>
+            <OrderJourney/>
             <div className="preview-bottom"><span className="status-dot"/> A clearer view of your working day</div>
           </div>
           <div className="floating-note note-one"><span aria-hidden="true">↗</span><div><strong>Big-picture thinking.</strong><p>Meet everyday doing.</p></div></div>
@@ -48,6 +56,12 @@ export default function LandingPage() {
         </div>
       </section>
       <div className="landing-ribbon"><div className="landing-wrap"><span>Less chasing.</span><span aria-hidden="true">✦</span><span>More clarity.</span><span aria-hidden="true">✦</span><span>Room to grow.</span></div></div>
+      <section id="our-story" className="landing-wrap landing-section origin-section" aria-labelledby="origin-title">
+        <div className="section-heading"><div><p className="landing-eyebrow">WHY KANTI EXISTS</p><h2 id="origin-title">The sale is just<br/>the beginning.</h2></div><p>Kanti started with a simple idea: create an order and send a payment link. That led to a bigger question: how do you keep the rest of the business organised, too?</p></div>
+        <p className="origin-intro">The details after “I’ll take it” matter. Getting the right item ready. Knowing what has been paid. Keeping your team informed. Understanding what is left after costs. These are the everyday problems Kanti is built to help you handle.</p>
+        <div className="origin-grid">{everydayProblems.map((story,index)=><article className="origin-card" key={story.moment}><p className="origin-moment"><span aria-hidden="true">0{index+1}</span>{story.moment}</p><h3>{story.title}</h3><p className="origin-problem">{story.problem}</p><details className="origin-answer"><summary>See how Kanti helps<span aria-hidden="true">+</span></summary><p>{story.help}</p></details></article>)}</div>
+        <div className="origin-close"><p>You bring the ambition.<br/><strong>Kanti helps you keep track of the work.</strong></p><Link href="/login" className="landing-text-link">Bring your next order to Kanti <span aria-hidden="true">↗</span></Link></div>
+      </section>
       <section id="features" className="landing-wrap landing-section">
         <div className="section-heading"><div><p className="landing-eyebrow">YOUR BUSINESS HAS ENOUGH MOVING PARTS</p><h2>Make the everyday<br/>feel a little lighter.</h2></div><p>Less time piecing together chats and notes. More time preparing orders, looking after customers and deciding what comes next.</p></div>
         <div className="feature-grid">{features.map(([number, title, description, tag, arrow]) => <article className="feature-card" key={number}><div className="feature-top"><span>{number}</span><span aria-hidden="true">{arrow}</span></div><p className="feature-tag">{tag}</p><h3>{title}</h3><p>{description}</p></article>)}</div>
@@ -61,5 +75,5 @@ export default function LandingPage() {
       <section className="landing-wrap"><div className="landing-cta"><span className="cta-spark" aria-hidden="true">✳</span><p className="landing-eyebrow">HERE’S TO YOUR NEXT CHAPTER</p><h2>Your next order.<br/>A more organised day.</h2><Link href="/login" className="landing-button">Set up my business <span aria-hidden="true">↗</span></Link><p>Sign in with your email, set up your business and create your first order.</p></div></section>
     </main>
     <footer className="landing-wrap landing-footer"><Link href="/" className="brand"><span className="brand-symbol">k</span>Kanti.</Link><p>Made for the business you’re building.</p><Link href="/login">Let’s get started ↗</Link><div className="landing-legal-footer"><p>© {new Date().getFullYear()} Kanti. All rights reserved.</p><nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2"><Link href="/terms">Terms & conditions</Link><Link href="/privacy">Privacy notice</Link><PrivacySettingsButton/><ThemePicker/></nav></div></footer>
-  </div>;
+  </LandingMotion>;
 }

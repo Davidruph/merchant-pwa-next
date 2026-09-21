@@ -212,3 +212,46 @@ input, select, textarea { max-width: 100%; min-width: 0; }
  --color-primary: #0c6b58; --color-accent: #0c6b58; --color-warning: #966019;
 }
 @media print { :root { color-scheme: light; } }
+
+/* The everyday merchant problems behind Kanti. */
+.origin-section { scroll-margin-top: 24px; }
+.origin-intro { max-width: 760px; margin: -12px 0 34px; font-size: 16px; line-height: 1.8; color: var(--color-ink-secondary); }
+.origin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.origin-card { padding: clamp(22px, 3vw, 34px); border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); }
+.origin-moment { display: flex; align-items: center; gap: 12px; color: var(--color-accent); font-size: 13px; line-height: 1.6; }
+.origin-moment span { font-family: var(--font-mono); flex-shrink: 0; }
+.origin-card h3 { margin: 20px 0 14px; font-size: clamp(23px, 2.5vw, 29px); line-height: 1.25; letter-spacing: -.6px; font-weight: 600; }
+.origin-problem, .origin-answer > p:last-child { font-size: 15px; line-height: 1.8; color: var(--color-ink-secondary); }
+.origin-answer { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--color-border); }
+.origin-answer-label { font-size: 13px; font-weight: 600; color: var(--color-accent); margin-bottom: 8px; }
+.origin-close { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; margin-top: 30px; font-size: 17px; line-height: 1.7; }
+.origin-close strong { font-weight: 500; }
+.origin-section + .landing-section { padding-top: 24px; }
+@media (max-width: 767px) { .origin-grid { grid-template-columns: 1fr; gap: 16px; }.origin-intro { margin-top: 0; }.origin-close { align-items: flex-start; } }
+
+/* Landing interactions use native controls and motion only as enhancement. */
+.origin-answer summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; list-style: none; min-height: 44px; color: var(--color-accent); font-weight: 600; font-size: 14px; }
+.origin-answer summary::-webkit-details-marker { display: none; }
+.origin-answer summary span { display: grid; place-items: center; border: 1px solid var(--color-border); border-radius: 50%; width: 30px; height: 30px; flex-shrink: 0; font-size: 22px; font-weight: 400; transition: transform .25s ease; }
+.origin-answer[open] summary span { transform: rotate(45deg); }
+.origin-answer[open] > p { margin-top: 12px; animation: rise-in .35s ease both; }
+.origin-card { transition: border-color .25s, box-shadow .25s; }
+.origin-card:has(details[open]) { border-color: var(--color-accent); }
+.origin-answer summary:focus-visible, .interactive-timeline button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 8px; }
+.journey-hint { margin-top: 20px; font-size: 12px; color: var(--color-accent); display: flex; justify-content: space-between; }
+.interactive-timeline { margin: 10px 0 0; }
+.interactive-timeline li { padding-bottom: 8px; animation: none; }
+.interactive-timeline li:not(:last-child)::before { left: 22px; top: 36px; }
+.interactive-timeline button { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid transparent; border-radius: 10px; padding: 9px; cursor: pointer; position: relative; transition: background .2s, border-color .2s; }
+.interactive-timeline button[aria-pressed="true"] { background: var(--color-primary-soft); border-color: var(--color-border); }
+.interactive-timeline li:last-child button:not([aria-pressed="true"]) .timeline-check { background: var(--color-surface); color: var(--color-ink-secondary); }
+.journey-step-copy { display: block; font-size: 11px; color: var(--color-ink-secondary); margin-top: 3px; }
+.journey-arrow { margin-left: auto; color: var(--color-accent); opacity: 0; transform: translate(-4px,4px); transition: opacity .2s, transform .2s; }
+.interactive-timeline button[aria-pressed="true"] .journey-arrow { opacity: 1; transform: translate(0,0); }
+.journey-detail { min-height: 86px; padding: 12px; border-radius: 10px; background: var(--color-primary-soft); color: var(--color-ink-secondary); font-size: 12px; line-height: 1.7; }
+.journey-detail > p { animation: rise-in .3s ease both; }
+.journey-demo-label { margin: 8px 0 12px; font-size: 10px; color: var(--color-ink-secondary); }
+.landing-text-link > span { transition: transform .2s; }
+.landing-text-link:hover > span { transform: translate(3px,-2px); }
+@media (hover: hover) and (pointer: fine) { .origin-card:hover { border-color: var(--color-accent); box-shadow: 0 12px 30px #183c2910; }.interactive-timeline button:hover { border-color: var(--color-accent); } }
+@media (prefers-reduced-motion: reduce) { .landing-text-link:hover > span { transform: none; } }
