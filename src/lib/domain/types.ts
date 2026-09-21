@@ -43,9 +43,9 @@ export interface Order {
 }
 
 
-export interface Business { id: string; name: string; phone: string; sells: string; account_number?: string; }
+export interface Business { id: string; name: string; phone: string; sells: string; }
 export interface Expense { id: string; description: string; category: string; amount_kobo: number; spent_on: string; }
-export interface Payment { id: string; order_id: string; amount_kobo: number; status: string; created_at: string; }
+export interface Payment { provider?:string; id: string; order_id: string; amount_kobo: number; status: string; created_at: string; }
 export interface Notification { id: string; message: string; created_at: string; }
 export interface Member { user_id: string; role: string; name: string | null; }
 export interface Invitation { name: string | null; id: string; email: string; role: string; expires_at: string; }
@@ -61,6 +61,7 @@ export interface BusinessAnalytics {
 }
 export interface AuditEvent { id:string; actor_id:string|null; actor_name:string; action:string; resource:string; resource_id:string; order_id:string|null; metadata:Record<string,unknown>; created_at:string; }
 export interface MerchantData {
+  paymentMode?: "test"|"live"|"unconfigured";
  audit: AuditEvent[];
  analytics: BusinessAnalytics | null;
  businesses: {id:string;name:string}[]; pendingInvitations: {id:string;business_name:string;role:string}[];

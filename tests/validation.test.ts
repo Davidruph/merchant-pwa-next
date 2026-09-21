@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { itemSchema, editOrderSchema, customerSchema, invitationSchema, accountNumberSchema, businessSchema, emailSchema, otpSchema, orderSchema, expenseSchema, toKobo, pageNumber } from '../src/lib/domain/schemas';
+import { itemSchema, editOrderSchema, customerSchema, invitationSchema,  businessSchema, emailSchema, otpSchema, orderSchema, expenseSchema, toKobo, pageNumber } from '../src/lib/domain/schemas';
 const id='00000000-0000-4000-8000-000000000001';
 const order={request_id:id,customer_id:id,items:[{description:'Item',quantity:2,unit_price_kobo:12345}],fulfilment:'pickup',address:'',delivery_fee_kobo:0};
 test('money conversion retains exact kobo and rejects invalid precision',()=>{
@@ -23,11 +23,9 @@ test('authentication normalization and input boundaries',()=>{
  assert.equal(pageNumber('2'),2);for(const value of ['NaN','0','-1','1.5','999999999999'])assert.equal(pageNumber(value),1);
 });
 
-test('business account numbers are optional text and retain leading zeroes',()=>{
- assert.equal(accountNumberSchema.parse('0012345678'),'0012345678');
- assert.equal(accountNumberSchema.parse(''),'');
- for(const value of ['123','12345678901','abcdefghij','1e12345678'])assert.equal(accountNumberSchema.safeParse(value).success,false);
- assert.equal(businessSchema.safeParse({name:'Store',phone:'+2348012345678',sells:'Products'}).success,true);
+test('business profiles discard retired bank fields',()=>{
+ const parsed=businessSchema.parse({name:'Store',phone:'+2348012345678',sells:'Products',account_number:'0012345678'});
+ assert.equal('account_number' in parsed,false);
 });
 
 test('items accept names, photos or both and edits require an existing revision',()=>{

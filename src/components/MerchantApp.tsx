@@ -1,4 +1,5 @@
 "use client";
+import BankSetup from "@/components/payments/BankSetup";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {navigationIntent,observeWorkspaceUrl,previousWorkspaceUrl,canReturnTo} from "@/lib/workspace-history";
@@ -332,7 +333,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
           {view === "payments" && <PaymentsScreen data={data} />}
           {view === "notifications" && <ActivityScreen data={data} />}
           {view === "order-request-payment" && (
-            <PaymentScreen data={data} run={(...args) => void run(...args)} />
+            <PaymentScreen data={data} />
           )}
           {view === "settings-business" &&
             (data.role === "staff" ? (
@@ -340,7 +341,8 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
                 Only an owner or admin can change business settings.
               </Message>
             ) : (
-              <BusinessForm business={data.business} />
+              <><BusinessForm business={data.business} />
+              {data.role==="owner"?<BankSetup/>:<Message>Only the business owner can manage the payment settlement account.</Message>}</>
             ))}
           {view === "analytics" && <AnalyticsScreen data={data} />}
           {view === "settings-team" && (

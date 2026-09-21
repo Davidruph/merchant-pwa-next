@@ -34,7 +34,6 @@ const schemas = {
   editOrder:editOrderSchema, memberName:z.object({name:z.string().trim().min(2).max(120)}), receipt:z.object({id:z.string().uuid()}),
   order: orderSchema, status: statusSchema, expense: expenseSchema, business: businessSchema,
   customer: customerSchema.extend({ id: z.string().uuid().optional() }), preferences: preferencesSchema,
-  payment: z.object({ id: z.string().uuid(), operation: z.enum(['request','pay','fail']) }),
   deleteBusiness: z.object({ confirmation: z.string().min(2).max(120) }),
   share: z.object({ id: z.string().uuid() }),
   invitation: invitationSchema, removeMember: z.object({ id: z.string().uuid() }), revokeInvitation: z.object({ id: z.string().uuid() }),
@@ -61,7 +60,6 @@ export async function mutate(kind: keyof typeof schemas, input: unknown): Promis
       case 'business': response = await db.rpc('save_business', { bid: businessId, payload }); break;
       case 'preferences': response = await db.rpc('save_profile', { payload, preferences: true }); break;
       case 'customer': { const p = schemas.customer.parse(payload); response = await db.rpc('save_customer', { bid: businessId, payload: p, cid: p.id ?? null }); break; }
-      case 'payment': { const p = schemas.payment.parse(payload); response = await db.rpc('simulate_payment', { bid: businessId, oid: p.id, operation: p.operation }); break; }
       case 'invitation': response = await db.rpc('invite_member', { bid: businessId, payload }); break;
       case 'removeMember': response = await db.rpc('remove_member', { bid: businessId, uid: schemas.removeMember.parse(payload).id }); break;
       case 'revokeInvitation': response = await db.rpc('revoke_invitation', { bid: businessId, iid: schemas.revokeInvitation.parse(payload).id }); break;

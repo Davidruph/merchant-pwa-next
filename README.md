@@ -1,5 +1,9 @@
 # Kanti merchant app
 
+**Paystack update:** Hosted checkout and merchant subaccounts now support a flat ₦50 Kanti fee, merchant-borne processing fees, and test/live separation. See [Paystack setup and current limitations](docs/PAYSTACK_SETUP.md). Earlier dated sections below document migration history; the old payment flow and optional bank field are now retired.
+
+[Product handover: features, workflows, production dependencies and roadmap](docs/KANTI_PRODUCT_HANDOVER.md)
+
 Next.js 16, React 19, Supabase Auth/PostgreSQL, Tailwind, and the app's existing custom UI. No shadcn or global state library is installed.
 
 ## Setup
@@ -34,11 +38,11 @@ Official setup references:
 
 Pagination uses 20 records with deterministic ordering and database counts. Home shows five recent orders, up to three orders needing attention, and database aggregates. Search is by customer name/phone prefix (and order number for orders); expenses support description matching. Customer spending and revenue exclude simulated payments. The business day defaults to Africa/Lagos; the saved timezone preference also supports UTC. Monetary fields are integer kobo throughout storage and domain data; inputs display naira.
 
-## Payments: simulation only
+## Payments: Paystack
 
-Payments are deliberately **simulated**, as requested. Merchants can create requests, simulate success/failure, and continue the existing preparation/delivery flow. No payment provider is called and no money moves. All payment rows/events are tagged as simulation; the schema prevents presenting them as provider-confirmed payments. Success is idempotent and creates one status-history event. There are no fake external payment URLs.
+Hosted checkout uses verified merchant subaccounts, a flat ₦50 Kanti fee and merchant-borne processing charges. Bank setup is owner-only. Signed webhooks and server-side verification confirm payments through idempotent database transactions. Paystack test transactions remain labelled and excluded from live revenue.
 
-When provider docs arrive, replace the `simulate_payment` transaction and its `mutate('payment', ...)` adapter with real request creation and signature-verified webhook processing. Add provider references, webhook event uniqueness, allowed provider/event checks, and appropriate amount/currency verification in a new migration. Update revenue calculations to consume only verified real payment events. Never turn simulated rows into historical real revenue.
+The old payment controls, server action and database RPC are retired. The optional bank field is removed; only verified settlement details are used. Apply both September 22 migrations before deploying. See [Paystack setup](docs/PAYSTACK_SETUP.md) for configuration and operational limitations.
 
 ## Team and privacy
 

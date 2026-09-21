@@ -1,4 +1,5 @@
 "use client";
+import OrderPayment from "@/components/payments/OrderPayment";
 import AuditList from "./AuditList";
 import Link from "./WorkspaceLink";
 import { useState } from "react";
@@ -48,8 +49,7 @@ export function PaymentsScreen({ data }: { data: MerchantData }) {
   return (
     <div className="space-y-4">
       <Message>
-        Payment simulation is active. No money is collected. Simulated payments
-        are excluded from revenue and customer spending.
+        {data.paymentMode==='live'?'Paystack payments are enabled. Test payments are excluded from revenue.':'Test mode. No money is collected; test payments are excluded from revenue.'}
       </Message>
       {data.payments.length ? (
         data.payments.map((p) => (
@@ -64,7 +64,7 @@ export function PaymentsScreen({ data }: { data: MerchantData }) {
                 <p className="text-sm capitalize">{p.status}</p>
               </div>
               <p className="text-xs text-ink-secondary mt-2">
-                Simulation · {timeAgo(p.created_at)}
+                {p.provider==='paystack'?'Paystack':p.provider==='paystack_test'?'Paystack test':'Historical test record'} · {timeAgo(p.created_at)}
               </p>
             </Card>
           </Link>
@@ -80,91 +80,9 @@ export function PaymentsScreen({ data }: { data: MerchantData }) {
     </div>
   );
 }
-export function PaymentScreen({
-  data,
-  run
-}: {
-  data: MerchantData;
-  run: RunMutation;
-}) {
-  const order = data.order!;
-  return (
-    <div className="space-y-4">
-      <Card>
-        <p className="text-xs text-primary uppercase tracking-wide">
-          Payment summary
-        </p>
-        <div className="flex justify-between font-bold mt-3">
-          <span>{order.number}</span>
-          <span className="tabular">{fmt(order.total)}</span>
-        </div>
-        <p className="text-sm text-ink-secondary mt-2">{order.customer.name}</p>
-      </Card>
-      <Message>
-        This is a simulated payment. No money will be moved and there is no live
-        payment link to share.
-      </Message>
-      {order.paymentStatus === "paid" ? (
-        <Card>
-          <p className="font-semibold text-success">
-            Simulated payment completed
-          </p>
-          <p className="text-sm text-ink-secondary mt-2">
-            You can continue preparing this order.
-          </p>
-        </Card>
-      ) : order.status === "cancelled" ? (
-        <Message error>This order is cancelled.</Message>
-      ) : (
-        <>
-          <Btn
-            full
-            onClick={() =>
-              run("payment", { id: order.id, operation: "request" })
-            }
-          >
-            Create simulated request
-          </Btn>
-          <Btn
-            full
-            variant="secondary"
-            onClick={() => run("payment", { id: order.id, operation: "pay" })}
-          >
-            Simulate successful payment
-          </Btn>
-          <Btn
-            full
-            variant="ghost"
-            onClick={() => run("payment", { id: order.id, operation: "fail" })}
-          >
-            Simulate failed payment
-          </Btn>
-        </>
-      )}
-      {data.paymentHistory.length > 0 && (
-        <Card>
-          <h2 className="font-semibold mb-3">Payment history</h2>
-          {data.paymentHistory.map((e, i) => (
-            <div
-              key={i}
-              className="text-sm py-2 border-b border-border last:border-0"
-            >
-              <p className="capitalize">{e.event.replaceAll("_", " ")}</p>
-              <p className="text-xs text-ink-secondary">
-                {timeAgo(e.created_at)}
-              </p>
-            </div>
-          ))}
-        </Card>
-      )}
-      <Link
-        replace href={merchantUrl("order-detail", { id: order.id })}
-        className="block text-center text-primary text-sm"
-      >
-        Back to order
-      </Link>
-    </div>
-  );
+export function PaymentScreen({data}:{data:MerchantData}) {
+ const order=data.order!;
+ return <div className="space-y-4"><Card><p className="font-semibold">{order.number} · {fmt(order.total)}</p><p className="text-sm text-ink-secondary">{order.customer.name}</p></Card><OrderPayment order={order} mode={data.paymentMode??'unconfigured'}/></div>;
 }
 export function TeamScreen({
   data,

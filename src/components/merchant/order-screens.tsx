@@ -96,7 +96,7 @@ export function OrderDetailScreen({
             >
               {order.paymentStatus === "paid"
                 ? order.simulated
-                  ? "Simulated payment"
+                  ? "Test payment"
                   : "Payment confirmed"
                 : "Awaiting payment"}
             </p>

@@ -1,3 +1,4 @@
+import {paymentConfigured,paymentMode} from '@/lib/paystack/server';
 import "server-only";
 import { z } from "zod";
 import { notFound } from "next/navigation";
@@ -141,6 +142,7 @@ export async function loadMerchant(
       : null;
   const business = { ...(member.businesses as unknown as Business) };
   const result: MerchantData = {
+    paymentMode: paymentConfigured()?paymentMode():'unconfigured',
     analytics: null,
     audit: [],
     businesses: [],
@@ -390,18 +392,6 @@ export async function loadMerchant(
           name: (m.businesses as unknown as { name: string }).name
         }));
         result.pendingInvitations = pending.data ?? [];
-      })()
-    );
-  if (view === "settings-business" && member.role !== "staff")
-    jobs.push(
-      (async () => {
-        const response = await db
-          .from("business_bank_accounts")
-          .select("account_number")
-          .eq("business_id", businessId)
-          .maybeSingle();
-        check(response.error);
-        result.business.account_number = response.data?.account_number ?? "";
       })()
     );
   if (view === "analytics" && member.role !== "staff")

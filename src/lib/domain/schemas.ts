@@ -3,9 +3,8 @@ export const emailSchema = z.string().trim().email('Enter a valid email address.
 export const otpSchema = z.string().trim().regex(/^\d{6,10}$/, 'Enter the code from your email.');
 const name = z.string().trim().min(2, 'Enter at least 2 characters.').max(120);
 const phone = z.string().transform(v=>v.replace(/[\u200e\u200f\u202a-\u202e]/g,'').replace(/\u00a0/g,' ').trim()).pipe(z.string().regex(/^\+?[0-9 ()-]{7,25}$/, 'Enter a valid phone number.'));
-export const accountNumberSchema = z.string().trim().refine(value => value === '' || /^\d{10}$/.test(value), 'Enter a 10-digit account number, or leave this blank.');
-export const businessSchema = z.object({ name, phone, sells: z.string().trim().min(2, 'Tell us what you sell.').max(240), account_number: accountNumberSchema.optional() });
-export const draftSchema = z.object({ name: z.string().max(120), phone: z.string().max(25), sells: z.string().max(240), account_number: z.string().max(10).optional() });
+export const businessSchema = z.object({ name, phone, sells: z.string().trim().min(2, 'Tell us what you sell.').max(240) });
+export const draftSchema = z.object({ name: z.string().max(120), phone: z.string().max(25), sells: z.string().max(240) });
 export const customerSchema = z.object({ name, phone });
 export const moneySchema = z.number().int().min(0).max(2_000_000_000);
 export const imagePathSchema = z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/);

@@ -19,3 +19,7 @@ Apply the two September 20 migrations before deploying the new order/team UI. `s
 Use the dashboard SQL editor or the authenticated Supabase CLI. Application publishable keys cannot apply DDL migrations. No service-role key is necessary in the app.
 
 Run `npm test` from the repository root to execute the actual migrations in PostgreSQL (PGlite), including role-based tenant-isolation tests. The test-only `auth` schema is a fixture, never a production migration. A hosted Supabase project already provides `auth.users`, `auth.uid()`, and the `anon`/`authenticated` roles.
+
+11. `202609220001_paystack.sql`: verified merchant settlement accounts, private checkout references, service-only confirmation, payment locks and Paystack test/live reporting. Apply before enabling Paystack. See [payment setup](../docs/PAYSTACK_SETUP.md).
+
+12. `202609220002_retire_legacy_payments.sql`: removes the legacy payment RPC, retires optional bank-account access, makes settlement setup owner-only, audits destination changes and adds payment request limits.

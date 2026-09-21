@@ -10,14 +10,14 @@ const uuid=(n:number)=>`10000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 test('PostgreSQL migrations, tenant isolation, transactions and public boundaries',async t=>{
  const db=new PGlite();
  try {
- await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+ await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name));
  alter table storage.objects enable row level security;
  grant usage on schema storage to authenticated,anon;grant select,insert on storage.objects to authenticated;
  grant usage on schema auth,public to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;`);
- for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
+ for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
  await db.query('insert into auth.users values ($1,$2,now()),($3,$4,now()),($5,$6,now())',[A,'a@example.com',B,'b@example.com',C,'c@example.com']);
  async function as(user:string,role='authenticated'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec(`set role ${role}`);}
  async function rpc<T=string>(fn:string,args:unknown[]=[]){const response=await db.query<{value:T}>(`select public.${fn}(${args.map((_,i)=>`$${i+1}`).join(',')}) as value`,args);return response.rows[0].value;}
@@ -170,6 +170,38 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
   await as('','anon');await assert.rejects(db.query('select * from storage.objects'));await assert.rejects(db.query('select * from public.audit_events'));
   await as(A);
  });
+ await t.test('Paystack reservation, service-only confirmation, locks, fees and test revenue isolation',async()=>{
+  // Use business B so existing deletion tests still exercise business A.
+  await as(B);
+  const oid=await rpc('create_order',[bb,{...input,customer_id:cb,request_id:uuid(201)}]);
+  const link=await rpc('share_order',[bb,oid]);
+  await assert.rejects(rpc('reserve_paystack_checkout',[link,'buyer@example.com','test']));
+  await assert.rejects(db.query('select * from public.paystack_checkouts'));
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await db.query("insert into public.paystack_accounts(business_id,mode,subaccount_code,bank_code,account_number,account_name) values ($1,'test','ACCT_test','058','0012345678','Merchant B'),($1,'live','ACCT_live','058','0012345678','Merchant B')",[bb]);
+  const c=await rpc<{reference:string;amount_kobo:number;kanti_fee_kobo:number}>('reserve_paystack_checkout',[link,'buyer@example.com','test']);
+  assert.equal(Number(c.kanti_fee_kobo),5000);assert.equal(Number(c.amount_kobo),25190);
+  assert.equal((await rpc<{reference:string}>('reserve_paystack_checkout',[link,'other@example.com','test'])).reference,c.reference);
+  await assert.rejects(rpc('reserve_paystack_checkout',[link,'buyer@example.com','live']));
+  await as(B);
+  await assert.rejects(rpc('simulate_payment',[bb,oid,'pay']));
+  await assert.rejects(rpc('advance_order',[bb,{id:oid,status:'cancelled'}]));
+  await assert.rejects(rpc('complete_paystack_checkout',[c.reference,'123',25190,'NGN','test',1500]));
+  assert.equal((await db.query('select * from public.paystack_accounts where business_id=$1',[bb])).rows.length,2);
+  await as(A);assert.equal((await db.query('select * from public.paystack_accounts where business_id=$1',[bb])).rows.length,0);
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  for(const args of [[c.reference,'123',1,'NGN','test',1500],[c.reference,'123',25190,'USD','test',1500],[c.reference,'123',25190,'NGN','live',1500]])await assert.rejects(rpc('complete_paystack_checkout',args));
+  assert.equal(await rpc('complete_paystack_checkout',[c.reference,'123',25190,'NGN','test',1500]),true);
+  assert.equal(await rpc('complete_paystack_checkout',[c.reference,'123',25190,'NGN','test',1500]),false);
+  await assert.rejects(rpc('complete_paystack_checkout',[c.reference,'124',25190,'NGN','test',1500]));
+  await as(B);const analytics=await rpc<BusinessAnalytics>('business_analytics',[bb,7,'Africa/Lagos']);assert.equal(analytics.summary.revenue,0);assert.equal(analytics.summary.simulated_payments,25190);
+  const liveOrder=await rpc('create_order',[bb,{...input,customer_id:cb,request_id:uuid(202)}]);const liveLink=await rpc('share_order',[bb,liveOrder]);
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  const live=await rpc<{reference:string}>('reserve_paystack_checkout',[liveLink,'buyer@example.com','live']);await rpc('complete_paystack_checkout',[live.reference,'999',25190,'NGN','live',1500]);
+  await as(B);const liveStats=await rpc<BusinessAnalytics>('business_analytics',[bb,7,'Africa/Lagos']);assert.equal(liveStats.summary.revenue,25190);assert.equal(liveStats.summary.simulated_payments,25190);
+  assert.equal((await rpc<{revenue:number}>('dashboard_stats',[bb,'Africa/Lagos'])).revenue,25190);
+  await assert.rejects(rpc('delete_business',[bb,business.name]));
+ });
  await t.test('business deletion requires the owner and exact confirmation and deletes dependent records atomically',async()=>{
   await as(B);await assert.rejects(rpc('delete_business',[ba,business.name]));
   await as(C);await assert.rejects(rpc('delete_business',[ba,business.name]));
@@ -178,6 +210,36 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
   assert.equal(await rpc('public_order',[token]),null);
   assert.equal((await db.query('select * from public.business_members where business_id=$1',[ba])).rows.length,0);
   await as(B);assert.equal((await db.query('select * from public.orders where id=$1',[ob])).rows.length,1);
+ });
+
+ // Exercise the upgrade from historical data, then verify the final deployed permissions.
+ await t.test('retired endpoints are gone, bank fields are ignored and payment limits are private',async()=>{
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await db.exec(await readFile('supabase/migrations/202609220002_retire_legacy_payments.sql','utf8'));
+  await as(B);
+  await assert.rejects(rpc('simulate_payment',[bb,ob,'pay']));
+  await assert.rejects(db.query('select * from public.business_bank_accounts'));
+  await assert.rejects(rpc('take_payment_rate_limit',['a'.repeat(64),2,60]));
+  await assert.rejects(db.query('select * from public.payment_rate_limits'));
+  await rpc('save_profile',[{name:'Draft',account_number:'0012345678',arbitrary:'not stored'}]);
+  const profile=(await db.query<{onboarding_draft:Record<string,unknown>}>('select onboarding_draft from public.profiles where id=$1',[B])).rows[0];assert.deepEqual(profile.onboarding_draft,{name:'Draft'});
+  await rpc('save_business',[bb,{name:'Owner business',phone:'+2348012345678',sells:'Products',account_number:'not valid and ignored'}]);
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  const d=uuid(999);await db.query('insert into auth.users values ($1,$2,now())',[d,'new@example.com']);
+  await as(d);const newBusiness=await rpc('complete_onboarding',[{...business,account_number:'not accepted or stored'}]);
+  await db.exec('reset role');assert.equal((await db.query('select * from public.business_bank_accounts where business_id=$1',[newBusiness])).rows.length,0);
+  await db.query("select set_config('request.jwt.claim.sub','',false)");await db.exec('set role service_role');
+  assert.equal(await rpc('take_payment_rate_limit',['a'.repeat(64),2,60]),true);assert.equal(await rpc('take_payment_rate_limit',['a'.repeat(64),2,60]),true);assert.equal(await rpc('take_payment_rate_limit',['a'.repeat(64),2,60]),false);
+  await db.exec('reset role');await db.query("insert into public.business_members(business_id,user_id,role,name) values ($1,$2,'admin','Admin')",[bb,d]);
+  await as(d);assert.equal((await db.query('select * from public.paystack_accounts where business_id=$1',[bb])).rows.length,0);
+  const verifiedAccount={subaccount_code:'ACCT_replacement',bank_code:'058',account_number:'0012345678',account_name:'Verified owner'};
+  await assert.rejects(rpc('save_paystack_account',[bb,B,'test',verifiedAccount]));
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");await db.exec('set role service_role');
+  await assert.rejects(rpc('save_paystack_account',[bb,d,'test',verifiedAccount]));
+  await rpc('save_paystack_account',[bb,B,'test',verifiedAccount]);
+  await as(B);assert.equal((await db.query<{subaccount_code:string}>("select subaccount_code from public.paystack_accounts where business_id=$1 and mode='test'",[bb])).rows[0].subaccount_code,'ACCT_replacement');
+  const audit=(await db.query<{metadata:Record<string,unknown>}>("select metadata from public.audit_events where business_id=$1 and action='updated_settlement_account'",[bb])).rows[0];assert.equal(audit.metadata.account_last_four,'5678');assert.equal('account_number' in audit.metadata,false);
+
  });
 
  } finally {await db.close();}

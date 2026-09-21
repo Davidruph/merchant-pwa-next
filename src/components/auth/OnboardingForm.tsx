@@ -12,7 +12,6 @@ type Draft = {
   name?: string;
   phone?: string;
   sells?: string;
-  account_number?: string;
 };
 export default function OnboardingForm({
   draft,
@@ -25,7 +24,6 @@ export default function OnboardingForm({
     name: draft.name ?? "",
     phone: draft.phone ?? "+234",
     sells: draft.sells ?? "",
-    account_number: draft.account_number ?? ""
   });
   const [creatingOwnBusiness, setCreatingOwnBusiness] = useState(
     invitations.length === 0
@@ -205,26 +203,6 @@ export default function OnboardingForm({
                   <p className="text-sm text-ink-secondary">
                     Describe it your way: clothing, hair products, handmade
                     bags…
-                  </p>
-                  <Field
-                    name="account_number"
-                    label="Business account number (optional)"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    maxLength={10}
-                    placeholder="10-digit account number"
-                    value={form.account_number}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        account_number: e.target.value.replace(/\D/g, "")
-                      })
-                    }
-                    error={fields.account_number}
-                  />
-                  <p className="text-xs text-ink-secondary">
-                    You can add this later. Only owners and admins can view or
-                    change it.
                   </p>
                 </>
               )}

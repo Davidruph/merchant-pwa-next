@@ -117,7 +117,7 @@ export function OrderCards({ orders }: { orders: Order[] }) {
               <StatusBadge status={o.status} />
               <PayBadge status={o.paymentStatus} />
               {o.simulated && (
-                <span className="text-xs text-warning">Simulation</span>
+                <span className="text-xs text-warning">Test payment</span>
               )}
             </div>
           </Card>
@@ -189,7 +189,7 @@ export function HomeScreen({ data }: { data: MerchantData }) {
       </Card>
       {data.stats.simulated_total > 0 && (
         <p className="text-xs text-warning bg-warning-soft rounded-xl p-3">
-          Simulated today: {fmt(data.stats.simulated_total)}. Excluded from
+          Test payments today: {fmt(data.stats.simulated_total)}. Excluded from
           revenue; no money moved.
         </p>
       )}
@@ -349,7 +349,7 @@ export function MoreScreen({
         ...(data.role !== "staff"
           ? [["Analytics", "Trends, products & spending", "analytics"]]
           : []),
-        ["Payments", "Requests & simulated payments", "payments"],
+        ["Payments", "Payment links & transactions", "payments"],
         ["Activity", "Order and payment updates", "notifications"]
       ]
     },
