@@ -5,9 +5,9 @@ export const runtime='nodejs';
 export async function POST(request:Request){
  if(!sameOrigin(request))return json({error:'Invalid origin.'},403);
  try{
- const {token,email}=z.object({token:z.string().uuid(),email:z.string().trim().email().max(254)}).parse(JSON.parse(await readBody(request)));
- const origin=appOrigin();const db=paymentAdmin();const reservation=await db.rpc('reserve_paystack_checkout',{link_token:token,payer_email:email,payment_mode:paymentMode()});
- if(reservation.error)throw new Error('Payment is unavailable. The order may already be paid, have a retired payment request, or need merchant payment setup.');
+ const {token,email,quote}=z.object({token:z.string().uuid(),email:z.string().trim().email().max(254),quote:z.object({accepted:z.literal(true),mode:z.enum(['test','live']),fee_policy:z.enum(['merchant','shared','customer']),amount_kobo:z.number().int().positive(),customer_fee_kobo:z.number().int().nonnegative(),order_amount_kobo:z.number().int().nonnegative(),revision:z.number().int().positive()})}).parse(JSON.parse(await readBody(request)));
+ const origin=appOrigin();const db=paymentAdmin();const reservation=await db.rpc('reserve_paystack_checkout',{link_token:token,payer_email:email,payment_mode:paymentMode(),accepted_quote:quote});
+ if(reservation.error)return json({error:'Payment details changed or checkout is unavailable. Review the latest total before trying again.',refreshQuote:true},409);
  await enforcePaymentLimit(`checkout:${token}`,10);
  const checkout=reservation.data;
  if(validCheckoutUrl(checkout.authorization_url))return json({url:checkout.authorization_url});
@@ -17,5 +17,5 @@ export async function POST(request:Request){
  if(result.reference!==checkout.reference||!validCheckoutUrl(result.authorization_url))throw new Error('Unexpected checkout response.');
  const saved=await db.from('paystack_checkouts').update({authorization_url:result.authorization_url}).eq('id',checkout.id);
  if(saved.error)throw new Error('Checkout could not be saved. Contact the merchant before retrying.');return json({url:result.authorization_url});
- }catch(error){return json({error:error instanceof z.ZodError?'Enter a valid email address.':error instanceof Error?error.message:'Unable to open checkout.'},400);}
+ }catch(error){return json({error:error instanceof z.ZodError?'Enter a valid email address and accept the displayed total.':error instanceof Error?error.message:'Unable to open checkout.'},400);}
 }

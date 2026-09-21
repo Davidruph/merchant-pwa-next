@@ -52,6 +52,9 @@ type RawCustomer = {
   total_spent_kobo?: number;
 };
 type RawOrder = {
+  customer_payment_fee_kobo?:number;
+  payment_method?: "cash"|"bank_transfer";
+  payment_requests?: {paid_at:string|null}|{paid_at:string|null}[]|null;
   revision:number; paid_at?:string;
   id: string;
   number: number;
@@ -84,13 +87,16 @@ function customer(c: RawCustomer): Customer {
   };
 }
 function order(o: RawOrder): Order {
+  const payment=Array.isArray(o.payment_requests)?o.payment_requests[0]:o.payment_requests;
   return {
     id: o.id,
-    revision: Number(o.revision), paidAt:o.paid_at,
+    revision: Number(o.revision), paidAt:payment?.paid_at??o.paid_at,
     number: `ORD-${String(o.number).padStart(4, "0")}`,
     customer: customer(o.customers),
     status: o.status,
     paymentStatus: o.payment_status,
+    paymentMethod: o.payment_method,
+    customerPaymentFee:Number(o.customer_payment_fee_kobo??0),
     simulated: o.payment_simulated,
     items: (o.order_items ?? []).map((i) => ({
       id:i.id, imagePath:i.image_path ?? undefined,
@@ -260,7 +266,7 @@ export async function loadMerchant(
         if (!id) notFound();
         const response = await db
           .from("orders")
-          .select("*,customers(*),order_items(*),order_status_history(*)")
+          .select("*,customers(*),order_items(*),order_status_history(*),payment_requests(paid_at)")
           .eq("business_id", businessId)
           .eq("id", id)
           .maybeSingle();

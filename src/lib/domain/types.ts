@@ -23,6 +23,8 @@ export interface Customer {
   totalSpent: number;
 }
 export interface Order {
+  customerPaymentFee?:number;
+  paymentMethod?: "cash"|"bank_transfer";
   revision: number;
   paidAt?: string;
   id: string;

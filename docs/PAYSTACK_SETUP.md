@@ -21,7 +21,7 @@ APP_URL=https://merchant-plum.vercel.app
 
 Use `APP_URL=http://localhost:3000` for local development. Local configuration has been set to that origin and test mode. Never expose either secret with a `NEXT_PUBLIC_` prefix, commit them, or paste them into chat. The secret key is used only by server payment endpoints for bank setup and verified payment recording; browser clients retain their existing publishable key and RLS restrictions.
 
-The Paystack key prefix must match PAYSTACK_MODE. Invalid/missing configuration disables merchant payment-link creation. A Paystack public key is not needed for this server-initialized hosted checkout flow.
+The Paystack key prefix must match PAYSTACK_MODE. Invalid/missing configuration disables online checkout; direct transfer and cash order links remain available. A Paystack public key is not needed for this server-initialized hosted checkout flow.
 
 ## Database migration
 
@@ -99,3 +99,29 @@ Before live use, confirm Paystack has enabled your account and approved the mult
 ## Additional safeguards
 
 Database-backed limits cover bank resolution, checkout initialization and public verification. Unknown references cannot populate rate-limit records. Recorded paid confirmations avoid redundant provider calls. Payment links suppress referrers and caching. Global headers prevent framing and MIME sniffing, restrict object embedding and constrain the base URL. These are targeted safeguards, not a complete independent security audit.
+
+## Direct transfers and cash
+
+Apply `supabase/migrations/202609230001_manual_payments.sql` after the two payment migrations above, before deploying this version.
+
+- In Business Settings, the owner can publish a **Direct bank transfers** receiving account independently of the Paystack settlement account. These owner-entered details are not bank-verified. The owner can hide them by switching off publication and saving.
+- Unexpired customer order links show the published account, amount and order reference while the order is unpaid and has no payment request. Cash is arranged directly with the merchant. Customers cannot mark themselves paid or upload evidence that marks an order paid.
+- Owners and admins use **Record a payment received** on an order's payment screen. They must check the bank account or cash, select a method, and confirm the full amount. Staff cannot confirm receipt. Actor, timestamp, method, amount and optional reference are recorded in the activity audit.
+- Manual collection incurs **no Kanti transaction fee**. Banks may still charge fees. It works without Paystack configuration. Confirmations update receipts, order status and gross revenue; test payments remain excluded.
+- Paystack remains optional. Standard local estimates use 1.5% plus ₦100 (waived below ₦2,500), capped at ₦2,000, plus Kanti's ₦50. A ₦3,000 order estimates ₦2,805 settlement. Actual provider fees are displayed once verified and may differ by method. Source: https://paystack.com/pricing
+- An existing Paystack checkout or other payment request blocks manual confirmation; confirmation and checkout reservation lock the same order row. Do not accept a second payment or create a replacement order to bypass reconciliation. If a customer transfers after starting online checkout, investigate both payment records before resolving it. Automated refunds, switching an active checkout to manual collection and reconciliation tools are not included.
+- A subscription remains a future pricing experiment; no subscription billing has been introduced.
+
+Receiving details are deliberately shared with holders of valid order links. Keep order links private. Receiving-account changes are owner-only, with masked bank digits in the audit. The former optional onboarding account field remains retired.
+
+## Owner-controlled online fee sharing
+
+Apply `supabase/migrations/202609230002_fee_sharing.sql` after the manual-payments migration, before deploying this version. The migration preserves existing checkouts as merchant-pays and removes the old reservation signature that did not require an accepted quote.
+
+Business Settings now offers merchant pays (the default), 50/50 sharing, or customer covers estimated fees. Only owners can save this policy; database checks and audit events enforce this. Customer contributions cover the estimated combined processing and ₦50 Kanti fees, grossed up in integer kobo for the higher checkout amount, including the ₦2,500 threshold and ₦2,000 processing cap.
+
+For a ₦3,000 local order with 50/50 sharing: customer contributes ₦98.24, pays ₦3,098.24, estimated Paystack fee is ₦146.47, Kanti receives ₦50, and merchant settlement is ₦2,901.77. Provider fees may differ by method. The customer contribution is fixed at acceptance; actual provider-fee differences affect merchant settlement. Do not additionally enable Paystack's automatic customer-fee markup: that would conflict with Kanti's agreed total and amount verification.
+
+Customers see order value, their fee contribution and total, and must explicitly accept before checkout. The server compares the accepted amount, fee, order value, policy and order revision against a database-calculated quote while holding order/policy locks. Changed quotes require fresh acceptance. The reserved checkout retains the fee policy, amounts and acceptance timestamp even if the owner changes settings later. This timestamp records acceptance by the bearer-link checkout, not authenticated identity verification.
+
+Paystack initialization/verification use the gross amount. Payment requests retain the original order value for sales analytics; receipts show the customer contribution separately. Cash and direct-transfer confirmation remain fee-free in Kanti. Existing online checkout locks still apply.

@@ -49,7 +49,7 @@ export function PaymentsScreen({ data }: { data: MerchantData }) {
   return (
     <div className="space-y-4">
       <Message>
-        {data.paymentMode==='live'?'Paystack payments are enabled. Test payments are excluded from revenue.':'Test mode. No money is collected; test payments are excluded from revenue.'}
+        Recorded cash and direct transfers count toward revenue. Paystack test payments are excluded.
       </Message>
       {data.payments.length ? (
         data.payments.map((p) => (
@@ -64,7 +64,7 @@ export function PaymentsScreen({ data }: { data: MerchantData }) {
                 <p className="text-sm capitalize">{p.status}</p>
               </div>
               <p className="text-xs text-ink-secondary mt-2">
-                {p.provider==='paystack'?'Paystack':p.provider==='paystack_test'?'Paystack test':'Historical test record'} · {timeAgo(p.created_at)}
+                {p.provider==='cash'?'Cash':p.provider==='bank_transfer'?'Direct bank transfer':p.provider==='paystack'?'Paystack':p.provider==='paystack_test'?'Paystack test':'Historical test record'} · {timeAgo(p.created_at)}
               </p>
             </Card>
           </Link>
@@ -82,7 +82,7 @@ export function PaymentsScreen({ data }: { data: MerchantData }) {
 }
 export function PaymentScreen({data}:{data:MerchantData}) {
  const order=data.order!;
- return <div className="space-y-4"><Card><p className="font-semibold">{order.number} · {fmt(order.total)}</p><p className="text-sm text-ink-secondary">{order.customer.name}</p></Card><OrderPayment order={order} mode={data.paymentMode??'unconfigured'}/></div>;
+ return <div className="space-y-4"><Card><p className="font-semibold">{order.number} · {fmt(order.total)}</p><p className="text-sm text-ink-secondary">{order.customer.name}</p></Card><OrderPayment canConfirm={data.role==='owner'||data.role==='admin'} order={order} mode={data.paymentMode??'unconfigured'}/></div>;
 }
 export function TeamScreen({
   data,

@@ -1,4 +1,6 @@
 "use client";
+import FeeSettings from '@/components/payments/FeeSettings';
+import ReceivingAccount from '@/components/payments/ReceivingAccount';
 import BankSetup from "@/components/payments/BankSetup";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
@@ -342,7 +344,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
               </Message>
             ) : (
               <><BusinessForm business={data.business} />
-              {data.role==="owner"?<BankSetup/>:<Message>Only the business owner can manage the payment settlement account.</Message>}</>
+              {data.role==="owner"?<><ReceivingAccount/><FeeSettings/><BankSetup/></>:<Message>Only the business owner can manage the payment settlement account.</Message>}</>
             ))}
           {view === "analytics" && <AnalyticsScreen data={data} />}
           {view === "settings-team" && (

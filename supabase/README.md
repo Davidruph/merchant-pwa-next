@@ -23,3 +23,6 @@ Run `npm test` from the repository root to execute the actual migrations in Post
 11. `202609220001_paystack.sql`: verified merchant settlement accounts, private checkout references, service-only confirmation, payment locks and Paystack test/live reporting. Apply before enabling Paystack. See [payment setup](../docs/PAYSTACK_SETUP.md).
 
 12. `202609220002_retire_legacy_payments.sql`: removes the legacy payment RPC, retires optional bank-account access, makes settlement setup owner-only, audits destination changes and adds payment request limits.
+
+13. `202609230001_manual_payments.sql`: owner-published receiving accounts, manager-confirmed cash/direct transfers, audit records and live revenue aggregation. Apply before deploying the payment-choice UI.
+14. `202609230002_fee_sharing.sql`: owner-only fee policy, authoritative customer quotes, explicit acceptance and frozen checkout amounts. Requires migration 13; apply before deploying fee-sharing checkout.

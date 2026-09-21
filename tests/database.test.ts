@@ -1,3 +1,4 @@
+import {estimateSharedFees,type FeePolicy} from '../src/lib/paystack/fees';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
@@ -17,7 +18,7 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  alter table storage.objects enable row level security;
  grant usage on schema storage to authenticated,anon;grant select,insert on storage.objects to authenticated;
  grant usage on schema auth,public to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;`);
- for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
+ for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')&&!f.includes('manual_payments')&&!f.includes('fee_sharing')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
  await db.query('insert into auth.users values ($1,$2,now()),($3,$4,now()),($5,$6,now())',[A,'a@example.com',B,'b@example.com',C,'c@example.com']);
  async function as(user:string,role='authenticated'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec(`set role ${role}`);}
  async function rpc<T=string>(fn:string,args:unknown[]=[]){const response=await db.query<{value:T}>(`select public.${fn}(${args.map((_,i)=>`$${i+1}`).join(',')}) as value`,args);return response.rows[0].value;}
@@ -240,6 +241,80 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
   await as(B);assert.equal((await db.query<{subaccount_code:string}>("select subaccount_code from public.paystack_accounts where business_id=$1 and mode='test'",[bb])).rows[0].subaccount_code,'ACCT_replacement');
   const audit=(await db.query<{metadata:Record<string,unknown>}>("select metadata from public.audit_events where business_id=$1 and action='updated_settlement_account'",[bb])).rows[0];assert.equal(audit.metadata.account_last_four,'5678');assert.equal('account_number' in audit.metadata,false);
 
+ });
+
+
+ await t.test('manual payments enforce owner setup, manager confirmation, order locks and private audit trails',async()=>{
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await db.exec(await readFile('supabase/migrations/202609230001_manual_payments.sql','utf8'));
+  await as(B);
+  const account={bank_name:'Merchant Bank',account_name:'Owner business',account_number:'0012345678',enabled:true};
+  await rpc('save_receiving_account',[bb,account]);
+  const manual=await rpc('create_order',[bb,{...input,customer_id:cb,request_id:uuid(301)}]);
+  const link=await rpc('share_order',[bb,manual]);
+  const payload={id:manual,method:'bank_transfer',confirmed:true,expected_total:25190,expected_revision:1,note:'Bank reference 123'};
+  await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,expected_total:1}]));
+  await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,expected_revision:2}]));
+  await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,confirmed:false}]));
+  await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,method:'paystack'}]));
+  await as(A);await assert.rejects(rpc('save_receiving_account',[bb,account]));await assert.rejects(rpc('confirm_manual_payment',[bb,payload]));assert.equal((await db.query('select * from public.receiving_accounts')).rows.length,0);
+  await db.exec('reset role');await db.query("insert into public.business_members(business_id,user_id,role,name) values ($1,$2,'staff','Staff')",[bb,C]);
+  await as(C);await assert.rejects(rpc('confirm_manual_payment',[bb,payload]));await assert.rejects(rpc('save_receiving_account',[bb,account]));
+  await as('','anon');await assert.rejects(rpc('confirm_manual_payment',[bb,payload]));await assert.rejects(db.query('select * from public.receiving_accounts'));
+  const options=await rpc<{bank:Record<string,string>;manual_available:boolean}>('public_payment_options',[link]);assert.equal(options.bank.account_number,'0012345678');assert.equal(options.manual_available,true);assert.equal('business_id' in options.bank,false);
+  assert.equal(await rpc('public_payment_options',[uuid(9999)]),null);
+  await as(B);await rpc('save_receiving_account',[bb,{...account,enabled:false}]);assert.equal((await rpc<{bank:null}>('public_payment_options',[link])).bank,null);
+  const admin=uuid(999);await as(admin);await assert.rejects(rpc('save_receiving_account',[bb,account]));
+  assert.equal(await rpc('confirm_manual_payment',[bb,payload]),true);assert.equal(await rpc('confirm_manual_payment',[bb,payload]),false);
+  await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,method:'cash'}]));
+  assert.equal(await rpc('public_payment_options',[link]),null);
+  const paid=(await db.query<{payment_status:string;payment_method:string;payment_simulated:boolean}>("select payment_status,payment_method,payment_simulated from public.orders where id=$1",[manual])).rows[0];assert.deepEqual(paid,{payment_status:'paid',payment_method:'bank_transfer',payment_simulated:false});
+  const audit=(await db.query<{actor_id:string;metadata:{method:string}}>("select actor_id,metadata from public.audit_events where order_id=$1 and action='confirmed_manual_payment'",[manual])).rows;assert.equal(audit.length,1);assert.equal(audit[0].actor_id,admin);assert.equal(audit[0].metadata.method,'bank_transfer');
+  await as(B);const cash=await rpc('create_order',[bb,{...input,customer_id:cb,request_id:uuid(302)}]);await rpc('confirm_manual_payment',[bb,{...payload,id:cash,method:'cash'}]);
+  assert.equal((await rpc<{revenue:number}>('dashboard_stats',[bb])).revenue,25190*3);
+  assert.equal((await rpc<BusinessAnalytics>('business_analytics',[bb,7,'Africa/Lagos'])).summary.revenue,25190*3);
+  const online=await rpc('create_order',[bb,{...input,customer_id:cb,request_id:uuid(303)}]);const onlineLink=await rpc('share_order',[bb,online]);
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await assert.rejects(rpc('reserve_paystack_checkout',[link,'buyer@example.com','live']));
+  await rpc('reserve_paystack_checkout',[onlineLink,'buyer@example.com','live']);
+  await as(B);await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,id:online}]));
+  assert.equal((await rpc<{manual_available:boolean}>('public_payment_options',[onlineLink])).manual_available,false);
+  await db.exec('reset role');await db.query("update public.order_links set expires_at=now()-interval '1 second' where token=$1",[onlineLink]);await as('','anon');assert.equal(await rpc('public_payment_options',[onlineLink]),null);
+ });
+
+
+ await t.test('owner fee policies, accepted quotes, snapshots and gross settlement stay consistent',async()=>{
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await db.exec(await readFile('supabase/migrations/202609230002_fee_sharing.sql','utf8'));
+  for(const amount of [0,100,5000,249000,249900,250000,300000,20000000,2000000000])for(const policy of ['merchant','shared','customer'] as FeePolicy[]){
+   const quote=await rpc<{amount_kobo:number;customer_fee_kobo:number;merchant_net_kobo:number}>('calculate_payment_quote',[amount,policy]);const js=estimateSharedFees(amount,policy);assert.equal(quote.amount_kobo,js.total);assert.equal(quote.customer_fee_kobo,js.customer);assert.equal(quote.merchant_net_kobo,js.net);
+  }
+  await as(B);assert.equal((await db.query<{fee_policy:string}>('select fee_policy from public.businesses where id=$1',[bb])).rows[0].fee_policy,'merchant');
+  const oid=await rpc('create_order',[bb,{...input,items:[{description:'Product',quantity:1,unit_price_kobo:300000}],delivery_fee_kobo:0,customer_id:cb,request_id:uuid(401)}]);const link=await rpc('share_order',[bb,oid]);
+  const defaultQuote=await rpc<Record<string,unknown>>('public_checkout_quote',[link,'live']);assert.equal(defaultQuote.amount_kobo,300000);assert.equal(defaultQuote.customer_fee_kobo,0);
+  await as(C);await assert.rejects(rpc('save_fee_policy',[bb,'customer']));
+  await as(uuid(999));await assert.rejects(rpc('save_fee_policy',[bb,'shared']));
+  await as(A);await assert.rejects(rpc('save_fee_policy',[bb,'shared']));
+  await as(B);await assert.rejects(rpc('save_fee_policy',[bb,'unknown']));await rpc('save_fee_policy',[bb,'shared']);
+  await as('','anon');await assert.rejects(rpc('save_fee_policy',[bb,'customer']));
+  const quote=await rpc<Record<string,unknown>>('public_checkout_quote',[link,'live']);assert.equal(quote.amount_kobo,309824);assert.equal(quote.customer_fee_kobo,9824);
+  assert.equal(await rpc('public_checkout_quote',[uuid(4444),'live']),null);
+  await assert.rejects(rpc('reserve_paystack_checkout',[link,'buyer@example.com','live',{...quote,accepted:true}]));
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");await db.exec('set role service_role');
+  await assert.rejects(rpc('reserve_paystack_checkout',[link,'buyer@example.com','live']));
+  await assert.rejects(rpc('reserve_paystack_checkout',[link,'buyer@example.com','live',{...defaultQuote,accepted:true}]));
+  await assert.rejects(rpc('reserve_paystack_checkout',[link,'buyer@example.com','live',{...quote,accepted:false}]));
+  await assert.rejects(rpc('reserve_paystack_checkout',[link,'buyer@example.com','live',{...quote,accepted:true,amount_kobo:1}]));
+  await assert.rejects(rpc('reserve_paystack_checkout',[link,'buyer@example.com','live',{...quote,accepted:true,mode:'test'}]));
+  const checkout=await rpc<{reference:string;amount_kobo:number;fee_accepted_at:string}>('reserve_paystack_checkout',[link,'buyer@example.com','live',{...quote,accepted:true}]);assert.equal(Number(checkout.amount_kobo),309824);assert.ok(checkout.fee_accepted_at);
+  await as(B);await rpc('save_fee_policy',[bb,'customer']);const saved=await rpc<Record<string,unknown>>('public_checkout_quote',[link,'live']);assert.equal(saved.amount_kobo,309824);assert.equal(saved.fee_policy,'shared');
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");await db.exec('set role service_role');
+  assert.equal((await rpc<{reference:string}>('reserve_paystack_checkout',[link,'buyer@example.com','live',{...quote,accepted:true}])).reference,checkout.reference);
+  await assert.rejects(rpc('complete_paystack_checkout',[checkout.reference,'2222',300000,'NGN','live',14647]));
+  await rpc('complete_paystack_checkout',[checkout.reference,'2222',309824,'NGN','live',14647]);
+  await as(B);assert.equal(Number((await db.query<{customer_payment_fee_kobo:number}>('select customer_payment_fee_kobo from public.orders where id=$1',[oid])).rows[0].customer_payment_fee_kobo),9824);
+  assert.equal(Number((await db.query<{amount_kobo:number}>('select amount_kobo from public.payment_requests where order_id=$1',[oid])).rows[0].amount_kobo),300000);
+  assert.equal(await rpc('public_checkout_quote',[link,'live']),null);
  });
 
  } finally {await db.close();}
