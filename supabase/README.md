@@ -29,3 +29,5 @@ Run `npm test` from the repository root to execute the actual migrations in Post
 15. `202609230003_platform_admin.sql`: explicit platform-admin grants, database-enforced MFA, audited read-only support views and provider observation records. See `docs/PLATFORM_ADMIN.md` for bootstrap and recovery.
 
 16. `202609230004_activity_pagination.sql`: 10-entry platform activity pages with a stable audit snapshot. Apply before deploying the updated admin pagination.
+
+17. Apply `migrations/202609230005_support.sql` to enable business support reports, conversations and the platform Support inbox. Requires the platform admin and activity pagination migrations first. See `docs/SUPPORT.md` for the workflow and access rules.

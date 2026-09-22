@@ -375,6 +375,7 @@ export function MoreScreen({
           </div>
         </div>
       </Card>
+      <Link href="/support" className="block rounded-2xl border border-border bg-surface p-5"><span className="font-semibold text-primary">Help &amp; Support →</span><p className="text-sm text-ink-secondary mt-1">Report a problem and follow replies</p></Link>
       <Card><ThemePicker/><p className="mt-2 text-xs text-ink-secondary">Choose a theme for this device, or follow its system setting.</p></Card>
       {error && <Message error>{error}</Message>}
       {data.businesses.length > 1 && (

@@ -54,3 +54,7 @@ Never post setup secrets, OTPs or privileged keys in support chats. If enrollmen
 No hosted migration, admin grant or production payment was performed by this implementation.
 
 References: [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa), [Paystack refunds](https://paystack.com/docs/api/refund/), [Paystack disputes](https://paystack.com/docs/api/dispute/).
+
+## Support inbox
+
+Apply `202609230005_support.sql` and use the **Support** tab to review merchant reports. Admins can reply and set Open, In progress or Resolved; these actions are audited and require MFA. Business and payment records remain read-only. See [Business support](SUPPORT.md) for the reporting flow, access rules and limits.

@@ -18,7 +18,7 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  alter table storage.objects enable row level security;
  grant usage on schema storage to authenticated,anon;grant select,insert on storage.objects to authenticated;
  grant usage on schema auth,public to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;`);
- for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')&&!f.includes('manual_payments')&&!f.includes('fee_sharing')&&!f.includes('platform_admin')&&!f.includes('activity_pagination')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
+ for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')&&!f.includes('manual_payments')&&!f.includes('fee_sharing')&&!f.includes('platform_admin')&&!f.includes('activity_pagination')&&!f.includes('_support')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
  await db.query('insert into auth.users values ($1,$2,now()),($3,$4,now()),($5,$6,now())',[A,'a@example.com',B,'b@example.com',C,'c@example.com']);
  async function as(user:string,role='authenticated'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec(`set role ${role}`);}
  async function rpc<T=string>(fn:string,args:unknown[]=[]){const response=await db.query<{value:T}>(`select public.${fn}(${args.map((_,i)=>`$${i+1}`).join(',')}) as value`,args);return response.rows[0].value;}
@@ -360,6 +360,38 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
   assert.equal((await rpc<ActivityPage>('platform_dashboard',['activity','pagination_test',1])).total,30);
   assert.deepEqual((await rpc<ActivityPage>('platform_dashboard',['activity','pagination_test',1,first.snapshot])).rows,first.rows);
   await assert.rejects(rpc('platform_dashboard',['activity','',1,-1]));await as(C);await assert.rejects(rpc('platform_dashboard',['activity','',1,first.snapshot]));
+ });
+
+ await t.test('support reports isolate businesses, enforce MFA and preserve conversations and status history',async()=>{
+  await db.exec('reset role');await db.exec(await readFile('supabase/migrations/202609230005_support.sql','utf8'));
+  await as(A);const businessA=await rpc('complete_onboarding',[business]);
+  const tid=await rpc('create_support_ticket',[businessA,'Payment missing','My customer says they paid but it is still pending.','payment',null]);
+  await assert.rejects(rpc('create_support_ticket',[businessA,'Wrong order','Trying an order from another business.','order',ob]));
+  await assert.rejects(rpc('create_support_ticket',[businessA,'Hi','Too short','other',null]));
+  await assert.rejects(db.query('select * from public.support_tickets'));
+  await assert.rejects(db.query("update public.support_tickets set status='resolved'"));
+  await assert.rejects(db.query('select * from public.support_messages'));
+  type Thread={ticket:{status:string;reporter_id:string;order_number:number|null};messages:{body:string;from_admin:boolean;status:string}[];total:number};
+  type Inbox={rows:{id:string}[];total:number};
+  assert.equal((await rpc<Inbox>('support_inbox',[businessA])).total,1);
+  await as(C);await assert.rejects(rpc('support_thread',[tid,businessA]));await assert.rejects(rpc('support_inbox',[businessA]));await assert.rejects(rpc('reply_support',[tid,'Unauthorized',businessA]));
+  await as(B);assert.equal((await rpc<Inbox>('support_inbox',[bb])).total,0);await assert.rejects(rpc('support_thread',[tid,bb]));await assert.rejects(rpc('reply_support',[tid,'Wrong business',bb]));
+  await db.query("select set_config('test.aal','aal1',false)");await assert.rejects(rpc('support_inbox'));await assert.rejects(rpc('support_thread',[tid]));await assert.rejects(rpc('reply_support',[tid,'No MFA',null,'resolved']));
+  await db.query("select set_config('test.aal','aal2',false)");
+  assert.equal((await rpc<Inbox>('support_inbox')).total,1);
+  await rpc('reply_support',[tid,'We are checking the transaction.',null,'in_progress']);await rpc('reply_support',[tid,'Payment verified. Please check again.',null,'resolved']);
+  await as(A);let thread=await rpc<Thread>('support_thread',[tid,businessA]);assert.equal(thread.ticket.status,'resolved');assert.equal(thread.ticket.reporter_id,A);assert.equal(thread.messages[0].from_admin,true);assert.equal(thread.messages[0].status,'resolved');
+  await assert.rejects(rpc('reply_support',[tid,'Set my own status',businessA,'resolved']));
+  await rpc('reply_support',[tid,'It is still showing pending.',businessA]);thread=await rpc<Thread>('support_thread',[tid,businessA]);assert.equal(thread.ticket.status,'open');assert.equal(thread.total,3);assert.equal(thread.messages[0].from_admin,false);
+  for(let i=0;i<22;i++)await rpc('reply_support',[tid,`More context ${i}`,businessA]);
+  assert.equal((await rpc<Thread>('support_thread',[tid,businessA,1])).messages.length,20);assert.equal((await rpc<Thread>('support_thread',[tid,businessA,2])).messages.length,5);
+  for(let i=0;i<7;i++)await rpc('reply_support',[tid,'Extra detail',businessA]);await assert.rejects(rpc('reply_support',[tid,'Rate limited',businessA]));
+  for(let i=0;i<9;i++)await rpc('create_support_ticket',[businessA,'Another problem','Here is enough detail about this problem.','other',null]);await assert.rejects(rpc('create_support_ticket',[businessA,'Too many reports','This report should hit the hourly limit.','other',null]));
+  await as(B);await rpc('create_support_ticket',[bb,'Order problem','Here are the details of my order problem.','order',ob]);
+  assert.equal((await rpc<Inbox>('support_inbox',[null,1])).rows.length,10);assert.equal((await rpc<Inbox>('support_inbox',[null,2])).rows.length,1);assert.equal((await rpc<Inbox>('support_inbox',[null,1,'resolved'])).total,0);
+  const audit=await rpc<{rows:{action:string}[]}>('platform_dashboard',['activity','reply_support_report',1]);assert.equal(audit.rows.length,2);
+  await as('','anon');await assert.rejects(rpc('support_inbox'));await assert.rejects(rpc('create_support_ticket',[businessA,'Anonymous report','Must not be allowed to submit.','other',null]));
+  await db.exec('reset role');await db.query('delete from public.platform_admins where user_id=$1',[B]);await as(B);await assert.rejects(rpc('support_thread',[tid]));await assert.rejects(rpc('reply_support',[tid,'Revoked admin',null,'resolved']));
  });
 
  } finally {await db.close();}
