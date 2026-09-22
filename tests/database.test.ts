@@ -18,7 +18,7 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  alter table storage.objects enable row level security;
  grant usage on schema storage to authenticated,anon;grant select,insert on storage.objects to authenticated;
  grant usage on schema auth,public to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;`);
- for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')&&!f.includes('manual_payments')&&!f.includes('fee_sharing')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
+ for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')&&!f.includes('manual_payments')&&!f.includes('fee_sharing')&&!f.includes('platform_admin')&&!f.includes('activity_pagination')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
  await db.query('insert into auth.users values ($1,$2,now()),($3,$4,now()),($5,$6,now())',[A,'a@example.com',B,'b@example.com',C,'c@example.com']);
  async function as(user:string,role='authenticated'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec(`set role ${role}`);}
  async function rpc<T=string>(fn:string,args:unknown[]=[]){const response=await db.query<{value:T}>(`select public.${fn}(${args.map((_,i)=>`$${i+1}`).join(',')}) as value`,args);return response.rows[0].value;}
@@ -315,6 +315,51 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
   await as(B);assert.equal(Number((await db.query<{customer_payment_fee_kobo:number}>('select customer_payment_fee_kobo from public.orders where id=$1',[oid])).rows[0].customer_payment_fee_kobo),9824);
   assert.equal(Number((await db.query<{amount_kobo:number}>('select amount_kobo from public.payment_requests where order_id=$1',[oid])).rows[0].amount_kobo),300000);
   assert.equal(await rpc('public_checkout_quote',[link,'live']),null);
+ });
+
+
+ await t.test('platform access requires explicit grants and MFA, audited reads never change payment records',async()=>{
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await db.exec(`create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('aal',current_setting('test.aal',true))$$; grant execute on function auth.jwt() to authenticated;`);
+  await db.exec(await readFile('supabase/migrations/202609230003_platform_admin.sql','utf8'));
+  await as(B);assert.deepEqual(await rpc('platform_admin_status'),{allowed:false,mfa:false});
+  await assert.rejects(rpc('platform_dashboard'));await assert.rejects(db.query('select * from public.platform_admins'));await assert.rejects(db.query('insert into public.platform_admins(user_id) values ($1)',[B]));
+  await db.exec('reset role');await db.query('insert into public.platform_admins(user_id) values ($1)',[B]);
+  await as(B);await assert.rejects(rpc('platform_dashboard'));assert.deepEqual(await rpc('platform_admin_status'),{allowed:true,mfa:false});
+  await db.query("select set_config('test.aal','aal2',false)");
+  const dashboard=await rpc<{summary:{businesses:number;gross_kanti_fees:number};rows:{id:string;name:string}[]}>('platform_dashboard',['businesses','',1]);assert.ok(dashboard.summary.businesses>0);assert.ok(dashboard.summary.gross_kanti_fees>0);assert.ok(dashboard.rows.some(r=>r.id===bb));
+  const payments=await rpc<{rows:{reference:string;order_id:string;status:string}[]}>('platform_dashboard',['payments',bb,1]);const ref=payments.rows.find(r=>r.reference)!.reference;
+  const checkout=await rpc<Record<string,unknown>>('platform_checkout',[ref]);assert.equal('email' in checkout,false);assert.equal('authorization_url' in checkout,false);assert.equal('subaccount_code' in checkout,false);
+  await assert.rejects(rpc('save_platform_payment_check',[B,ref,{provider_status:'success',amount_matches:true,refund_kobo:100,refund_count:1,dispute_count:0}]));
+  await assert.rejects(db.query("update public.platform_payment_checks set provider_status='success'"));
+  await assert.rejects(rpc('platform_dashboard',['payments','',0]));await assert.rejects(rpc('platform_dashboard',['other','',1]));
+  const literal=await rpc<{rows:unknown[]}>('platform_dashboard',['businesses','%',1]);assert.equal(literal.rows.length,0);
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");await db.exec('set role service_role');
+  await rpc('save_platform_payment_check',[B,ref,{provider_status:'success',amount_matches:true,refund_kobo:100,refund_count:1,dispute_count:0}]);
+  await rpc('save_platform_payment_check',[B,ref,{provider_status:'success',amount_matches:true,refund_kobo:null,refund_count:null,dispute_count:null}]);
+  await as(B);const reviewed=await rpc<{rows:{reference:string;refund_kobo:number;evidence_complete:boolean}[]}>('platform_dashboard',['reconciliation',ref,1]);assert.equal(reviewed.rows[0].reference,ref);assert.equal(Number(reviewed.rows[0].refund_kobo),100);assert.equal(reviewed.rows[0].evidence_complete,false);
+  assert.equal((await rpc<Record<string,unknown>>('platform_checkout',[ref])).status,checkout.status);
+  const audit=await rpc<{rows:{action:string;actor_id:string}[]}>('platform_dashboard',['activity','',1]);assert.ok(audit.rows.some(r=>r.action==='checked_provider'&&r.actor_id===B));
+  await as(C);await assert.rejects(rpc('platform_dashboard'));await assert.rejects(rpc('platform_checkout',[ref]));
+  await as('','anon');await assert.rejects(rpc('platform_admin_status'));await assert.rejects(rpc('platform_dashboard'));
+  await db.exec('reset role');await db.query('delete from public.platform_admins where user_id=$1',[B]);await as(B);await assert.rejects(rpc('platform_dashboard'));
+  await db.exec('reset role');await db.exec('set role service_role');await assert.rejects(rpc('save_platform_payment_check',[B,ref,{provider_status:'success',amount_matches:true}]));
+ });
+
+
+ await t.test('platform activity uses ten stable records per page while new events arrive',async()=>{
+  await db.exec('reset role');await db.exec(await readFile('supabase/migrations/202609230004_activity_pagination.sql','utf8'));
+  await db.query('insert into public.platform_admins(user_id) values ($1)',[B]);
+  await db.query("insert into public.platform_admin_audit(actor_id,action) select $1,'pagination_test' from generate_series(1,27)",[B]);
+  await as(B);await db.query("select set_config('test.aal','aal2',false)");
+  type ActivityPage={rows:{id:number}[];total:number;snapshot:string};
+  const first=await rpc<ActivityPage>('platform_dashboard',['activity','pagination_test',1]);assert.equal(first.rows.length,10);assert.equal(first.total,27);assert.equal(typeof first.snapshot,'string');
+  await db.exec('reset role');await db.query("insert into public.platform_admin_audit(actor_id,action) select $1,'pagination_test' from generate_series(1,3)",[B]);await as(B);
+  const second=await rpc<ActivityPage>('platform_dashboard',['activity','pagination_test',2,first.snapshot]);const third=await rpc<ActivityPage>('platform_dashboard',['activity','pagination_test',3,first.snapshot]);assert.equal(second.rows.length,10);assert.equal(third.rows.length,7);assert.equal(second.total,27);
+  assert.equal(new Set([...first.rows,...second.rows,...third.rows].map(r=>r.id)).size,27);
+  assert.equal((await rpc<ActivityPage>('platform_dashboard',['activity','pagination_test',1])).total,30);
+  assert.deepEqual((await rpc<ActivityPage>('platform_dashboard',['activity','pagination_test',1,first.snapshot])).rows,first.rows);
+  await assert.rejects(rpc('platform_dashboard',['activity','',1,-1]));await as(C);await assert.rejects(rpc('platform_dashboard',['activity','',1,first.snapshot]));
  });
 
  } finally {await db.close();}

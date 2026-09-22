@@ -26,3 +26,6 @@ Run `npm test` from the repository root to execute the actual migrations in Post
 
 13. `202609230001_manual_payments.sql`: owner-published receiving accounts, manager-confirmed cash/direct transfers, audit records and live revenue aggregation. Apply before deploying the payment-choice UI.
 14. `202609230002_fee_sharing.sql`: owner-only fee policy, authoritative customer quotes, explicit acceptance and frozen checkout amounts. Requires migration 13; apply before deploying fee-sharing checkout.
+15. `202609230003_platform_admin.sql`: explicit platform-admin grants, database-enforced MFA, audited read-only support views and provider observation records. See `docs/PLATFORM_ADMIN.md` for bootstrap and recovery.
+
+16. `202609230004_activity_pagination.sql`: 10-entry platform activity pages with a stable audit snapshot. Apply before deploying the updated admin pagination.

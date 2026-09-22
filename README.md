@@ -125,3 +125,7 @@ Appearance supports Light, Dark and System under More, on the login page and in 
 ### Direct transfer and cash payments
 
 Merchants can now share orders for direct transfer or cash without a Kanti transaction fee, alongside optional Paystack checkout. Owners publish receiving accounts; owners/admins explicitly confirm funds received. Receipts and revenue include these payments. Apply `202609230001_manual_payments.sql` before deploying. See [payment setup](docs/PAYSTACK_SETUP.md#direct-transfers-and-cash) for permissions, fee estimates and checkout reconciliation limits.
+
+### Internal platform admin
+
+`/admin` provides MFA-protected, read-only business/payment support and reconciliation. Access requires an explicit database grant, separate from merchant roles. Apply `202609230003_platform_admin.sql` and follow [platform admin setup](docs/PLATFORM_ADMIN.md). Gross platform fees and known refund/dispute exposure are displayed separately; this is not a settlement ledger.

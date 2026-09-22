@@ -41,7 +41,7 @@ export async function readBody(request:Request,max=16384){
  while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>max){await reader.cancel();throw new Error('Request too large.');}parts.push(value);}return Buffer.concat(parts).toString('utf8');
 }
 export function json(data:unknown,status=200){return Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});}
-export function sameOrigin(request:Request){return request.headers.get('origin')===new URL(request.url).origin;}
+export {sameOrigin} from '@/lib/request-origin';
 
 export async function enforcePaymentLimit(scope:string,maximum=10){
  const result=await paymentAdmin().rpc('take_payment_rate_limit',{bucket_key:createHash('sha256').update(scope).digest('hex'),maximum,window_seconds:60});
