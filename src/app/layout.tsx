@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { siteOrigin } from "@/lib/seo";
 import Script from "next/script";
 import "./globals.css";
 import { ThemeSupport } from "@/components/theme/Theme";
@@ -7,6 +8,9 @@ import { PwaSupport } from "@/components/pwa/Install";
 import PrivacyControls from "@/components/legal/PrivacyControls";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin()),
+  robots: { index: false, follow: false },
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
   title: "Kanti — Your business, all together",
   icons: { icon: "/icon.svg", apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable:true, title:"Kanti", statusBarStyle:"default" },

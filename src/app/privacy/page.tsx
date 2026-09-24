@@ -1,7 +1,7 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/seo';
 import LegalShell from '@/components/legal/LegalShell';
 import { PrivacySettingsButton } from '@/components/legal/PrivacyControls';
-export const metadata: Metadata = { title: 'Privacy notice · Kanti' };
+export const metadata = publicMetadata('/privacy', 'Privacy notice · Kanti', 'Learn how Kanti handles personal data, business records and your privacy choices.');
 export default function Privacy() {
   return <LegalShell title="Privacy notice">
     <p>This notice explains how Kanti handles personal data and the choices available under the Nigeria Data Protection Act 2023. It covers visitors, account holders and people whose information merchants enter into Kanti.</p>

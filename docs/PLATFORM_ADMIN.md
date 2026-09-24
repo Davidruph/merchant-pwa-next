@@ -58,3 +58,19 @@ References: [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa), [Pay
 ## Support inbox
 
 Apply `202609230005_support.sql` and use the **Support** tab to review merchant reports. Admins can reply and set Open, In progress or Resolved; these actions are audited and require MFA. Business and payment records remain read-only. See [Business support](SUPPORT.md) for the reporting flow, access rules and limits.
+
+
+## Subaccount verification
+
+Open **Pending verification** from `/admin`, then select **Check verification status**.
+The MFA-protected view checks each merchant’s currently saved settlement account in
+batches, using GET-only Paystack requests. Pending and unknown results appear first;
+verified results can be shown with the checkbox. Search by business name, ID or
+subaccount code. Counts cover only completed checks until the scan finishes.
+
+The server uses the configured `PAYSTACK_MODE` and matching key; test results do not
+represent live payout readiness. Provider failures, missing fields and account or
+environment mismatches are unknown, never verified. Full bank account numbers are
+not sent to the browser. Refresh after verifying accounts in Paystack. This feature
+does not approve subaccounts or change payments. No new database migration is needed.
+Older accounts replaced in Kanti must be reviewed in Paystack directly.

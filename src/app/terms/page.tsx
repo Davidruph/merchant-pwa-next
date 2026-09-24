@@ -1,7 +1,7 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from '@/lib/seo';
 import Link from 'next/link';
 import LegalShell from '@/components/legal/LegalShell';
-export const metadata: Metadata = { title: 'Terms & conditions · Kanti' };
+export const metadata = publicMetadata('/terms', 'Terms & conditions · Kanti', 'Read the terms for using Kanti to manage your business, orders and payments.');
 export default function Terms() {
   return <LegalShell title="Terms & conditions">
     <p>These terms govern your use of Kanti’s business management service. Please read them before accepting. “You” means the person using Kanti and, where authorised, the business they represent. “We” means the independent person operating Kanti.</p>
