@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export function siteOrigin(value = process.env.SITE_URL): string {
-  const url = new URL(value || 'https://merchant-plum.vercel.app');
+  const url = new URL(value || 'https://getkanti.com');
   if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
     throw new Error('SITE_URL must be an HTTPS origin without a path, query or credentials.');
   }

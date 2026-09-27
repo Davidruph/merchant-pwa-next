@@ -30,11 +30,26 @@ export default function PrivacyControls() {
   const show = requested || (!choice && publicPage);
   function save(allowed: boolean) {
     try {
-      localStorage.setItem(ANALYTICS_CONSENT_KEY, JSON.stringify({ version: 1, allowed, savedAt: Date.now() }));
+      const saved = JSON.stringify({ version: 1, allowed, savedAt: Date.now() });
+      localStorage.setItem(ANALYTICS_CONSENT_KEY, saved);
+      if (localStorage.getItem(ANALYTICS_CONSENT_KEY) !== saved) throw new Error('Choice was not persisted.');
       blockedInMemory = false; setRequested(false); setError(''); window.dispatchEvent(new Event(CHANGE));
       // Reload removes a previously loaded analytics script when consent changes.
       window.location.reload();
-    } catch { blockedInMemory = true; setRequested(true); window.dispatchEvent(new Event(CHANGE)); setError('Your browser could not save this choice. Optional analytics remains off until a choice can be saved.'); }
+    } catch {
+      blockedInMemory = true;
+      // A failed withdrawal must not leave an earlier opt-in behind. Removing
+      // an item can still succeed when writing fails because storage is full.
+      let removed = false;
+      try {
+        localStorage.removeItem(ANALYTICS_CONSENT_KEY);
+        removed = localStorage.getItem(ANALYTICS_CONSENT_KEY) === null;
+      } catch { /* Storage may be completely unavailable; keep this tab blocked. */ }
+      setRequested(true);
+      window.dispatchEvent(new Event(CHANGE));
+      setError('Your browser could not save this choice. Optional analytics is off in this tab. Enable browser storage and choose again.' +
+        (removed ? '' : ' Clear this site’s stored data before reloading to remove any previous analytics permission.'));
+    }
   }
   return <>
     {choice?.allowed && publicPage && <Analytics beforeSend={event => {

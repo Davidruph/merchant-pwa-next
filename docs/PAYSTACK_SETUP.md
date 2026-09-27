@@ -16,7 +16,7 @@ Add server environment variables locally and in Vercel:
 PAYSTACK_SECRET_KEY=sk_test_REPLACE_LOCALLY
 SUPABASE_SECRET_KEY=sb_secret_REPLACE_LOCALLY
 PAYSTACK_MODE=test
-APP_URL=https://merchant-plum.vercel.app
+APP_URL=https://getkanti.com
 ```
 
 Use `APP_URL=http://localhost:3000` for local development. Local configuration has been set to that origin and test mode. Never expose either secret with a `NEXT_PUBLIC_` prefix, commit them, or paste them into chat. The secret key is used only by server payment endpoints for bank setup and verified payment recording; browser clients retain their existing publishable key and RLS restrictions.
@@ -43,13 +43,13 @@ Business deletion is blocked when Paystack checkout records exist, preserving pa
 Set your **test webhook URL** to:
 
 ```text
-https://merchant-plum.vercel.app/api/paystack/webhook
+https://getkanti.com/api/paystack/webhook
 ```
 
 The application supplies its callback URL when creating each checkout:
 
 ```text
-https://merchant-plum.vercel.app/pay/return
+https://getkanti.com/pay/return
 ```
 
 The webhook authenticates the raw request with Paystack’s HMAC-SHA512 signature using the secret key. It then independently verifies the transaction before applying it. There is no separate webhook secret for this implementation.

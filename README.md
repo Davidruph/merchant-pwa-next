@@ -129,3 +129,18 @@ Merchants can now share orders for direct transfer or cash without a Kanti trans
 ### Internal platform admin
 
 `/admin` provides MFA-protected, read-only business/payment support and reconciliation. Access requires an explicit database grant, separate from merchant roles. Apply `202609230003_platform_admin.sql` and follow [platform admin setup](docs/PLATFORM_ADMIN.md). Gross platform fees and known refund/dispute exposure are displayed separately; this is not a settlement ledger.
+
+
+### Consent persistence checks
+
+Analytics choices are saved in localStorage under `kanti-analytics-consent-v1`, with
+`version`, `allowed` and `savedAt`, and expire after 180 days. They are specific to the
+browser and origin, not stored as a user-account setting or Supabase consent record.
+Visitors are asked again when moving to getkanti.com from another hostname.
+
+Writes are read back before analytics can start. Failed writes keep analytics off
+in the current tab and attempt to delete any previous opt-in, preventing a stale
+permission from returning after reload. If storage cannot be removed either, the
+banner explains that the visitor must clear the site’s stored data before reloading.
+Browser tests cover opt-in/rejection, reloads, new tabs, withdrawal, cross-tab changes,
+expiry, invalid records, storage failures, private routes and URL redaction.
