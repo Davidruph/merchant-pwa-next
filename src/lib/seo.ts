@@ -7,7 +7,7 @@ export function siteOrigin(value = process.env.SITE_URL): string {
   }
   return url.origin;
 }
-export const socialImage = { url: '/og-image.png', width: 1713, height: 1252, alt: 'Kanti — Your business, all together' };
+export const socialImage = { url: '/og-image.png', width: 2960, height: 1930, alt: 'Kanti — Your business, all together' };
 
 export const isPreview = process.env.VERCEL_ENV === 'preview';
 export const siteTitle = 'Kanti | Order Management for Nigerian Small Businesses';
