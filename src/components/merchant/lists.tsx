@@ -177,6 +177,10 @@ export function HomeScreen({ data }: { data: MerchantData }) {
           <Icon.Bell />
         </Link>
       </header>
+      <Link href={merchantUrl("guide")} className="block rounded-2xl border border-primary/20 bg-primary-soft p-5">
+        <p className="font-semibold text-primary">Your first order, step by step →</p>
+        <p className="mt-1 text-sm text-ink-secondary">Get set up, collect payment and complete your first delivery or pickup.</p>
+      </Link>
       <Card className="!bg-primary !text-white !p-5 !border-0">
         <p className="text-sm opacity-85">Today’s revenue</p>
         <p className="text-3xl font-bold tabular my-2">
@@ -339,6 +343,7 @@ export function MoreScreen({
     {
       title: "Business",
       items: [
+        ["First-order guide", "From setup to delivery or pickup", "guide"],
         [
           "Business Settings",
           "Name, phone, what you sell",

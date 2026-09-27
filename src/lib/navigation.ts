@@ -1,5 +1,5 @@
 const paths: Record<string, string> = {
- home:'/dashboard', orders:'/orders', customers:'/customers', more:'/more', expenses:'/expenses', analytics:'/analytics', payments:'/payments', notifications:'/activity',
+ guide:'/guide', home:'/dashboard', orders:'/orders', customers:'/customers', more:'/more', expenses:'/expenses', analytics:'/analytics', payments:'/payments', notifications:'/activity',
  'new-order-customer':'/orders/new', 'new-order-items':'/orders/new/items', 'new-order-fulfilment':'/orders/new/delivery',
  'settings-business':'/settings/business', 'settings-team':'/settings/team', 'settings-privacy':'/settings/privacy', 'settings-app':'/settings/app',
 };

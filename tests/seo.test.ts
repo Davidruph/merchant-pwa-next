@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { publicMetadata, siteOrigin } from '../src/lib/seo';
+import { publicMetadata, siteOrigin, socialImage } from '../src/lib/seo';
 
 test('SEO defaults to the production domain and supports a future domain while rejecting invalid origins', () => {
   assert.equal(siteOrigin(''), 'https://getkanti.com');
@@ -14,5 +14,6 @@ test('public metadata uses each page canonical and supplies a full social card',
   assert.equal(metadata.title, 'Privacy');
   assert.equal(metadata.description, 'Our privacy notice');
   assert.equal(metadata.openGraph?.url, `${siteOrigin()}/privacy`);
-  assert.ok(metadata.twitter);
+  assert.deepEqual(metadata.openGraph?.images, [{ ...socialImage, url: `${siteOrigin()}/og-image.png` }]);
+  assert.deepEqual(metadata.twitter?.images, [`${siteOrigin()}/og-image.png`]);
 });

@@ -7,12 +7,14 @@ export function siteOrigin(value = process.env.SITE_URL): string {
   }
   return url.origin;
 }
+export const socialImage = { url: '/og-image.png', width: 1713, height: 1252, alt: 'Kanti — Your business, all together' };
+
 export const isPreview = process.env.VERCEL_ENV === 'preview';
 export const siteTitle = 'Kanti | Order Management for Nigerian Small Businesses';
 export const siteDescription = 'Manage orders, customers, payments and deliveries in one place. Kanti helps Nigerian small businesses create receipts, track expenses and work with their teams.';
 export function publicMetadata(path: string, title: string, description: string): Metadata {
   const url = new URL(path, siteOrigin()).href;
-  const images = [{ url: new URL('/social-image', siteOrigin()).href, width: 1200, height: 630, alt: 'Kanti — Order management for Nigerian small businesses' }];
+  const images = [{ ...socialImage, url: new URL(socialImage.url, siteOrigin()).href }];
   return {
     title, description, alternates: { canonical: url },
     robots: { index: !isPreview, follow: true },

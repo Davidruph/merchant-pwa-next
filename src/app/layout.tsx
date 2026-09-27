@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { siteOrigin } from "@/lib/seo";
+import { siteOrigin, socialImage } from "@/lib/seo";
 import Script from "next/script";
 import "./globals.css";
 import { ThemeSupport } from "@/components/theme/Theme";
@@ -47,14 +47,7 @@ export const metadata: Metadata = {
     siteName: "Kanti",
     type: "website",
     locale: "en_NG",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Kanti — Your business, all together"
-      }
-    ]
+    images: [socialImage]
   },
 
   twitter: {
@@ -62,7 +55,7 @@ export const metadata: Metadata = {
     title: "Kanti — Your business, all together",
     description:
       "Manage your orders, customers, payments and deliveries in one place.",
-    images: ["/og-image.png"]
+    images: [socialImage.url]
   }
 };
 

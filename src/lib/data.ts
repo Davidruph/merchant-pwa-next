@@ -14,6 +14,7 @@ import type {
 } from "./domain/types";
 
 const views = new Set([
+  "guide",
   "home",
   "orders",
   "customers",

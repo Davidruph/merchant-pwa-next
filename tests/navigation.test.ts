@@ -6,7 +6,7 @@ test('clean routes keep only meaningful search and filter state',()=>{
  assert.equal(merchantUrl('order-detail',{id:'one'}),'/orders/one');
  assert.equal(merchantUrl('home'),'/dashboard');
  assert.equal(merchantUrl('customers',{page:1,q:''}),'/customers');
- for(const view of ['home','orders','customers','more','new-order-customer','new-order-items','new-order-fulfilment','settings-team','analytics','notifications'])assert.equal(workspaceRoute(merchantUrl(view).slice(1).split('/'))?.view,view);
+ for(const view of ['guide','home','orders','customers','more','new-order-customer','new-order-items','new-order-fulfilment','settings-team','analytics','notifications'])assert.equal(workspaceRoute(merchantUrl(view).slice(1).split('/'))?.view,view);
  assert.deepEqual(workspaceRoute(['orders','one','edit']),{view:'order-edit',id:'one'});
  assert.equal(workspaceRoute(['orders','one','unknown']),null);
 });

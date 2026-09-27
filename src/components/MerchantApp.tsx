@@ -47,6 +47,7 @@ import EditOrder from "./merchant/EditOrder";
 import Receipt from "./merchant/Receipt";
 import AuditList from "./merchant/AuditList";
 import { InstallCard } from "./pwa/Install";
+import FirstOrderGuide from "./merchant/FirstOrderGuide";
 import Sidebar from "./merchant/Sidebar";
 import { useOrderDraft, clearOrderDrafts } from "./merchant/useOrderDraft";
 export default function MerchantApp({ data }: { data: MerchantData }) {
@@ -140,6 +141,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
   const isTab = ["home", "orders", "customers", "more"].includes(view);
   const order = data.order;
   const subTitles: Record<string, string> = {
+    guide: "Your first order",
     "settings-business": "Business Settings",
     "settings-team": "Team Members",
     "settings-privacy": "Privacy & Security",
@@ -331,6 +333,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
       <>
         <TopBar title={subTitles[view] ?? "Your business"} onBack={back} />
         <div className="px-4 py-4 space-y-4">
+          {view === "guide" && <FirstOrderGuide role={data.role} onNewOrder={startOrder} />}
           {view === "expenses" && <ExpensesScreen data={data} />}
           {view === "payments" && <PaymentsScreen data={data} />}
           {view === "notifications" && <ActivityScreen data={data} />}
