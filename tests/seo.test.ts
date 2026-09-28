@@ -14,6 +14,6 @@ test('public metadata uses each page canonical and supplies a full social card',
   assert.equal(metadata.title, 'Privacy');
   assert.equal(metadata.description, 'Our privacy notice');
   assert.equal(metadata.openGraph?.url, `${siteOrigin()}/privacy`);
-  assert.deepEqual(metadata.openGraph?.images, [{ ...socialImage, url: `${siteOrigin()}/og-image.png` }]);
-  assert.deepEqual(metadata.twitter?.images, [`${siteOrigin()}/og-image.png`]);
+  assert.deepEqual(metadata.openGraph?.images, [{ ...socialImage, url: `${siteOrigin()}${socialImage.url}` }]);
+  assert.deepEqual(metadata.twitter?.images, [`${siteOrigin()}${socialImage.url}`]);
 });

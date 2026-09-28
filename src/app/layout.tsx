@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { siteOrigin, socialImage } from "@/lib/seo";
+import { siteOrigin, socialImage, siteTitle, siteDescription } from "@/lib/seo";
 import Script from "next/script";
 import "./globals.css";
 import { ThemeSupport } from "@/components/theme/Theme";
@@ -23,10 +23,10 @@ export const metadata: Metadata = {
   //     }
   //   : {}),
 
-  title: "Kanti — Your business, all together",
+  title: siteTitle,
 
   description:
-    "WhatsApp-first order, payment and fulfilment tool for small merchants.",
+    siteDescription,
 
   icons: {
     icon: "/icon.svg",
@@ -40,9 +40,9 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title: "Kanti — Your business, all together",
+    title: siteTitle,
     description:
-      "Manage your orders, customers, payments and deliveries in one place.",
+      siteDescription,
     url: "/",
     siteName: "Kanti",
     type: "website",
@@ -52,9 +52,9 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "Kanti — Your business, all together",
+    title: siteTitle,
     description:
-      "Manage your orders, customers, payments and deliveries in one place.",
+      siteDescription,
     images: [socialImage.url]
   }
 };

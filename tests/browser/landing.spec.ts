@@ -1,16 +1,87 @@
 import {test,expect} from '@playwright/test';
-test('landing stories and order preview respond to touch and keyboard',async({page})=>{
+test('landing order preview and FAQs respond to touch and keyboard',async({page})=>{
  await page.goto('http://127.0.0.1:3211/');
  await page.getByRole('button',{name:'Essential only',exact:true}).click();
+ await page.screenshot({path:test.info().outputPath('landing-hero.png'),animations:'disabled'});
  const delivery=page.getByRole('button',{name:/Out for delivery/});await delivery.click();await expect(delivery).toHaveAttribute('aria-pressed','true');await expect(page.getByText('The order is on its way. Keep the delivery contact and status with the order.')).toBeVisible();
- const first=page.locator('.origin-answer').first();const control=first.locator('summary');await control.scrollIntoViewIfNeeded();await control.click();await expect(first).toHaveAttribute('open','');await expect(first.locator('p')).toBeVisible();await control.focus();await page.keyboard.press('Enter');await expect(first).not.toHaveAttribute('open','');
+ const first=page.locator('.landing-questions details').first();const control=first.locator('summary');await control.scrollIntoViewIfNeeded();await control.click();await expect(first).toHaveAttribute('open','');await expect(first.locator('p')).toBeVisible();await control.focus();await page.keyboard.press('Enter');await expect(first).not.toHaveAttribute('open','');
  await page.getByLabel('Appearance').selectOption('dark');await control.scrollIntoViewIfNeeded();await control.click();await expect(first.locator('p')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await page.locator('#our-story').screenshot({path:test.info().outputPath('interactive-stories.png'),animations:'disabled'});
+ await page.locator('#questions').screenshot({path:test.info().outputPath('landing-faq.png'),animations:'disabled'});
 });
 test('reduced motion keeps landing content and controls available without animation',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('http://127.0.0.1:3211/');await page.getByRole('button',{name:'Essential only',exact:true}).click();
  await page.getByRole('button',{name:/Delivered/}).click();await expect(page.locator('.journey-detail')).toContainText('The order is complete.');
- const control=page.locator('.origin-answer summary').first();await control.scrollIntoViewIfNeeded();await control.click();await expect(page.locator('.origin-answer').first().locator('p')).toBeVisible();
+ const control=page.locator('.landing-questions summary').first();await control.scrollIntoViewIfNeeded();await control.click();await expect(page.locator('.landing-questions details').first().locator('p')).toBeVisible();
  expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)).toBe(0);
+});
+
+test('setup demo supports step selection, next, replay and keyboard',async({page})=>{
+ await page.goto('http://127.0.0.1:3211/');
+ await page.getByRole('button',{name:'Essential only',exact:true}).click();
+ const setup=page.locator('#how-it-works');
+ await setup.scrollIntoViewIfNeeded();
+ await expect(setup.getByRole('heading',{name:'Your email. Your shop.'})).toBeVisible();
+ await setup.getByRole('button',{name:'Next step',exact:true}).click();
+ await expect(setup.getByRole('button',{name:'Set up your business',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(setup.getByText('Ada’s Wardrobe',{exact:true})).toBeVisible();
+ await setup.getByRole('button',{name:'Add an order',exact:true}).focus();
+ await page.keyboard.press('Enter');
+ await expect(setup.getByRole('heading',{name:'Your first order.',exact:true})).toBeVisible();
+ await setup.getByRole('button',{name:'Next step',exact:true}).click();
+ await expect(setup.getByText('Order link ready to share',{exact:false})).toBeVisible();
+ await expect(setup.getByRole('link',{name:/Set up my business/})).toHaveAttribute('href','/login');
+ await setup.screenshot({path:test.info().outputPath('setup-demo.png'),animations:'disabled'});
+ await setup.getByRole('button',{name:'Replay demo',exact:true}).click();
+ await expect(setup.getByRole('heading',{name:'Your email. Your shop.'})).toBeVisible();
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.getByLabel('Appearance').selectOption('dark');
+ await setup.getByRole('button',{name:'Share & track',exact:true}).click();
+ await expect(setup.getByRole('heading',{name:'Ready for your customer.'})).toBeVisible();
+ expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)).toBe(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await setup.screenshot({path:test.info().outputPath('setup-demo-dark.png'),animations:'disabled'});
+});
+
+test('shared links use the new social image',async({page,request})=>{
+ await page.goto('http://127.0.0.1:3211/');
+ const og=page.locator('meta[property="og:image"]');
+ await expect(og).toHaveAttribute('content',/\/social-image\?v=orders-2$/);
+ await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content','1200');
+ await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content','630');
+ const response=await request.get('http://127.0.0.1:3211/social-image?v=orders-2');
+ expect(response.ok()).toBe(true);
+ expect(response.headers()['content-type']).toContain('image/png');
+ const png=await response.body();
+ expect(png.readUInt32BE(16)).toBe(1200);
+ expect(png.readUInt32BE(20)).toBe(630);
+ await test.info().attach('social-preview',{body:png,contentType:'image/png'});
+});
+
+test('daily workflow explains payment choices and shows the receipt',async({page})=>{
+ await page.goto('http://127.0.0.1:3211/');
+ await page.getByRole('button',{name:'Essential only',exact:true}).click();
+ const payments=page.locator('#payments');
+ await payments.scrollIntoViewIfNeeded();
+ await expect(payments.getByText('You confirm funds received',{exact:true})).toBeVisible();
+ await payments.getByRole('button',{name:'Online checkout',exact:true}).click();
+ await expect(payments.getByRole('button',{name:'Online checkout',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(payments.getByText('Confirmed through Paystack',{exact:true})).toBeVisible();
+ await payments.getByRole('button',{name:'Cash',exact:true}).focus();
+ await page.keyboard.press('Enter');
+ await expect(payments.getByText('You or an admin record the cash',{exact:true})).toBeVisible();
+ await payments.screenshot({path:test.info().outputPath('payment-tour.png'),animations:'disabled'});
+ const fulfilment=page.locator('#fulfilment');
+ await fulfilment.getByRole('button',{name:'View receipt',exact:true}).click();
+ await expect(fulfilment.getByRole('heading',{name:'Thank you, Ada.',exact:true})).toBeVisible();
+ await expect(fulfilment.getByText('Total paid',{exact:true})).toBeVisible();
+ await fulfilment.screenshot({path:test.info().outputPath('receipt-tour.png'),animations:'disabled'});
+ await page.locator('#business-tools').screenshot({path:test.info().outputPath('business-tools.png'),animations:'disabled'});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.getByLabel('Appearance').selectOption('dark');
+ await fulfilment.getByRole('button',{name:'Order progress',exact:true}).click();
+ await expect(fulfilment.getByText('Rider details saved',{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)).toBe(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await fulfilment.screenshot({path:test.info().outputPath('fulfilment-dark.png'),animations:'disabled'});
 });
