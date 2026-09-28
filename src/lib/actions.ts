@@ -33,7 +33,8 @@ export async function acceptInvitation(id: string): Promise<ActionResult> {
 const schemas = {
   feePolicy:z.object({policy:z.enum(['merchant','shared','customer'])}),
   receivingAccount:z.object({bank_name:z.string().trim().min(2).max(120),account_name:z.string().trim().min(2).max(120),account_number:z.string().regex(/^[0-9]{10}$/),enabled:z.boolean()}),
-  manualPayment:z.object({id:z.string().uuid(),method:z.enum(['bank_transfer','cash']),confirmed:z.literal(true),expected_total:z.number().int().nonnegative(),expected_revision:z.number().int().positive(),note:z.string().trim().max(200).optional()}),
+  credit:z.object({id:z.string().uuid(),expected_revision:z.number().int().positive(),due_on:z.union([z.string().date(),z.literal('')])}),
+  manualPayment:z.object({request_id:z.string().uuid().optional(),amount_kobo:z.number().int().min(0).max(2_000_000_000).optional(),id:z.string().uuid(),method:z.enum(['bank_transfer','cash']),confirmed:z.literal(true),expected_total:z.number().int().nonnegative(),expected_revision:z.number().int().positive(),note:z.string().trim().max(200).optional()}),
   editOrder:editOrderSchema, memberName:z.object({name:z.string().trim().min(2).max(120)}), receipt:z.object({id:z.string().uuid()}),
   order: orderSchema, status: statusSchema, expense: expenseSchema, business: businessSchema,
   customer: customerSchema.extend({ id: z.string().uuid().optional() }), preferences: preferencesSchema,
@@ -49,13 +50,14 @@ export async function mutate(kind: keyof typeof schemas, input: unknown): Promis
   if (['business','invitation','revokeInvitation'].includes(kind) && member.role === 'staff') return { ok: false, error: 'Only the owner or an admin can do this.' };
   if ((kind === 'removeMember' || kind === 'deleteBusiness') && member.role !== 'owner') return { ok: false, error: 'Only the owner can remove members.' };
   if((kind==='receivingAccount'||kind==='feePolicy')&&member.role!=='owner')return {ok:false,error:'Only the owner can manage receiving accounts.'};
-  if(kind==='manualPayment'&&member.role==='staff')return {ok:false,error:'Only owners and admins can confirm receipt.'};
+  if((kind==='manualPayment'||kind==='credit')&&member.role==='staff')return {ok:false,error:'Only owners and admins can confirm receipt.'};
   const payload = result.data;
   let response;
   try {
     switch (kind) {
       case 'feePolicy': response=await db.rpc('save_fee_policy',{bid:businessId,policy:schemas.feePolicy.parse(payload).policy});break;
       case 'receivingAccount': response=await db.rpc('save_receiving_account',{bid:businessId,payload});break;
+      case 'credit': response=await db.rpc('set_order_credit',{bid:businessId,payload});break;
       case 'manualPayment': response=await db.rpc('confirm_manual_payment',{bid:businessId,payload});break;
       case 'editOrder': response=await db.rpc('edit_order',{bid:businessId,payload});break;
       case 'memberName': response=await db.rpc('save_member_name',{bid:businessId,display_name:schemas.memberName.parse(payload).name});break;

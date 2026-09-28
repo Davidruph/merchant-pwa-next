@@ -18,7 +18,7 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  alter table storage.objects enable row level security;
  grant usage on schema storage to authenticated,anon;grant select,insert on storage.objects to authenticated;
  grant usage on schema auth,public to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;`);
- for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')&&!f.includes('manual_payments')&&!f.includes('fee_sharing')&&!f.includes('platform_admin')&&!f.includes('activity_pagination')&&!f.includes('_support')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
+ for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')&&!f.includes('manual_payments')&&!f.includes('fee_sharing')&&!f.includes('platform_admin')&&!f.includes('activity_pagination')&&!f.includes('_support')&&!f.includes('customer_credit')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
  await db.query('insert into auth.users values ($1,$2,now()),($3,$4,now()),($5,$6,now())',[A,'a@example.com',B,'b@example.com',C,'c@example.com']);
  async function as(user:string,role='authenticated'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec(`set role ${role}`);}
  async function rpc<T=string>(fn:string,args:unknown[]=[]){const response=await db.query<{value:T}>(`select public.${fn}(${args.map((_,i)=>`$${i+1}`).join(',')}) as value`,args);return response.rows[0].value;}
@@ -392,6 +392,63 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
   const audit=await rpc<{rows:{action:string}[]}>('platform_dashboard',['activity','reply_support_report',1]);assert.equal(audit.rows.length,2);
   await as('','anon');await assert.rejects(rpc('support_inbox'));await assert.rejects(rpc('create_support_ticket',[businessA,'Anonymous report','Must not be allowed to submit.','other',null]));
   await db.exec('reset role');await db.query('delete from public.platform_admins where user_id=$1',[B]);await as(B);await assert.rejects(rpc('support_thread',[tid]));await assert.rejects(rpc('reply_support',[tid,'Revoked admin',null,'resolved']));
+ });
+
+ await t.test('credit migration preserves paid orders and supports deposits, debt, delivery and online balance settlement',async()=>{
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await db.exec(await readFile('supabase/migrations/202609280001_customer_credit.sql','utf8'));
+  const mismatches=await db.query("select id from public.orders where payment_status='paid' and not payment_simulated and received_kobo<>total_kobo");assert.equal(mismatches.rows.length,0);
+  await as(B);
+  const customer=await rpc('save_customer',[bb,{name:'Credit customer',phone:'+2348012345678'}]);
+  const create=async(n:number)=>rpc('create_order',[bb,{...input,customer_id:customer,request_id:uuid(n)}]);
+  type CreditOrder={revision:number;received_kobo:number;payment_status:string;status:string;credit_allowed:boolean};
+  const read=async(id:string)=>(await db.query<CreditOrder>('select * from public.orders where id=$1',[id])).rows[0];
+  const oid=await create(601);const link=await rpc('share_order',[bb,oid]);
+  const payload={id:oid,method:'cash',confirmed:true,expected_total:25190,expected_revision:1,amount_kobo:10000,request_id:uuid(602),note:'Deposit'};
+  await as(C);await assert.rejects(rpc('confirm_manual_payment',[bb,payload]));await assert.rejects(rpc('set_order_credit',[bb,{id:oid,expected_revision:1,due_on:today}]));
+  await as(A);await assert.rejects(rpc('confirm_manual_payment',[bb,payload]));await assert.rejects(rpc('set_order_credit',[bb,{id:oid,expected_revision:1,due_on:today}]));
+  await as(B);
+  for(const amount of [30000,-1,0,1.5,'1000',null])await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,amount_kobo:amount}]));
+  await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,amount_kobo:0}]));
+  await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,request_id:null}]));
+  assert.equal(await rpc('confirm_manual_payment',[bb,payload]),true);
+  assert.equal(await rpc('confirm_manual_payment',[bb,payload]),false);
+  await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,amount_kobo:5000}]));
+  await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,request_id:uuid(603)}]));
+  let order=await read(oid);assert.equal(Number(order.received_kobo),10000);assert.equal(order.payment_status,'partial');assert.equal(order.status,'awaiting_payment');
+  await assert.rejects(rpc('advance_order',[bb,{id:oid,status:'ready'}]));
+  await assert.rejects(rpc('advance_order',[bb,{id:oid,status:'cancelled'}]));
+  await assert.rejects(rpc('edit_order',[bb,{...input,id:oid,customer_id:customer,expected_revision:order.revision}]));
+  await rpc('set_order_credit',[bb,{id:oid,expected_revision:order.revision,due_on:'2020-01-01'}]);
+  order=await read(oid);assert.equal(order.status,'processing');assert.equal(order.credit_allowed,true);
+  await rpc('advance_order',[bb,{id:oid,status:'ready'}]);await rpc('advance_order',[bb,{id:oid,status:'out_for_delivery'}]);await rpc('advance_order',[bb,{id:oid,status:'delivered'}]);
+  const summary=(await db.query<{outstanding_kobo:number;overdue_kobo:number;total_spent_kobo:number}>('select * from public.customer_summaries where id=$1',[customer])).rows[0];assert.equal(Number(summary.outstanding_kobo),15190);assert.equal(Number(summary.overdue_kobo),15190);assert.equal(Number(summary.total_spent_kobo),10000);
+  await as('','anon');
+  const publicOrder=await rpc<{received_kobo:number;balance_kobo:number;due_on:string}>('public_order',[link]);assert.equal(publicOrder.received_kobo,10000);assert.equal(publicOrder.balance_kobo,15190);assert.equal(publicOrder.due_on,'2020-01-01');assert.equal('customer_id' in publicOrder,false);
+  assert.equal((await rpc<{manual_available:boolean}>('public_payment_options',[link])).manual_available,true);
+  assert.equal(await rpc('public_checkout_quote',[link,'test']),null);
+  const quote=await rpc<Record<string,unknown>>('public_checkout_quote',[link,'live']);assert.equal(quote.order_amount_kobo,15190);
+  await assert.rejects(rpc('set_order_credit',[bb,{id:oid,expected_revision:order.revision,due_on:today}]));
+  await db.exec('reset role');
+  const checkout=await rpc<{reference:string;amount_kobo:number}>('reserve_paystack_checkout',[link,'buyer@example.com','live',{...quote,accepted:true}]);
+  await as(B);await assert.rejects(rpc('confirm_manual_payment',[bb,{...payload,amount_kobo:15190,expected_revision:(await read(oid)).revision,request_id:uuid(604)}]));
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  assert.equal(await rpc('complete_paystack_checkout',[checkout.reference,'credit-transaction',checkout.amount_kobo,'NGN','live',1000]),true);
+  assert.equal(await rpc('complete_paystack_checkout',[checkout.reference,'credit-transaction',checkout.amount_kobo,'NGN','live',1000]),false);
+  await as(B);order=await read(oid);assert.equal(order.status,'delivered');assert.equal(order.payment_status,'paid');assert.equal(Number(order.received_kobo),25190);
+  assert.equal(Number((await db.query<{outstanding_kobo:number}>('select outstanding_kobo from public.customer_summaries where id=$1',[customer])).rows[0].outstanding_kobo),0);
+  // More than one manual receipt, including collection after fulfilment.
+  const manual=await create(605);await rpc('set_order_credit',[bb,{id:manual,expected_revision:1,due_on:''}]);
+  await rpc('advance_order',[bb,{id:manual,status:'ready'}]);await rpc('advance_order',[bb,{id:manual,status:'out_for_delivery'}]);await rpc('advance_order',[bb,{id:manual,status:'delivered'}]);
+  const before=await rpc<{revenue:number}>('dashboard_stats',[bb]);
+  for(const [n,amount] of [[606,10000],[607,15190]])await rpc('confirm_manual_payment',[bb,{...payload,id:manual,request_id:uuid(n),amount_kobo:amount,expected_revision:(await read(manual)).revision}]);
+  assert.equal((await read(manual)).status,'delivered');assert.equal((await read(manual)).payment_status,'paid');
+  assert.equal((await db.query('select * from public.payment_requests where order_id=$1',[manual])).rows.length,2);
+  assert.equal((await rpc<{revenue:number}>('dashboard_stats',[bb])).revenue-before.revenue,25190);
+  const full=await create(608);const legacy={id:full,method:'cash',confirmed:true,expected_total:25190,expected_revision:1};assert.equal(await rpc('confirm_manual_payment',[bb,legacy]),true);assert.equal(await rpc('confirm_manual_payment',[bb,legacy]),false);assert.equal((await read(full)).status,'processing');
+  const analytics=await rpc<BusinessAnalytics>('business_analytics',[bb,30,'Africa/Lagos']);
+  const uncollected=(await db.query<{amount:number}>("select coalesce(sum(greatest(total_kobo-received_kobo,0)),0) as amount from public.orders where business_id=$1 and status<>'cancelled' and created_at>now()-interval '29 days'",[bb])).rows[0];assert.equal(analytics.summary.uncollected_value,Number(uncollected.amount));
+  await as(A);assert.equal((await db.query('select * from public.payment_requests where order_id=$1',[manual])).rows.length,0);assert.equal((await db.query('select * from public.customer_summaries where id=$1',[customer])).rows.length,0);
  });
 
  } finally {await db.close();}

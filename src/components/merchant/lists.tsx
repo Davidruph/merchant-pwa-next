@@ -187,7 +187,7 @@ export function HomeScreen({ data }: { data: MerchantData }) {
           {fmtK(data.stats.revenue)}
         </p>
         <p className="text-sm opacity-85">
-          {data.stats.paid_count} paid orders · {data.stats.order_count} new
+          {data.stats.paid_count} payments received · {data.stats.order_count} new
           orders
         </p>
       </Card>
@@ -232,6 +232,8 @@ export function OrdersScreen({ data }: { data: MerchantData }) {
       <div className="flex gap-2 overflow-x-auto pb-1">
         {[
           "all",
+          "owing",
+          "overdue",
           "awaiting_payment",
           "processing",
           "ready",
@@ -273,6 +275,7 @@ export function CustomersScreen({ data }: { data: MerchantData }) {
   return (
     <div className="px-4 pt-12 space-y-4">
       <h1 className="text-2xl font-bold">Customers</h1>
+      <nav aria-label="Customer balances" className="flex gap-4 text-sm text-primary">{[["all","All"],["owing","Owing money"],["overdue","Overdue"]].map(([status,label])=><Link key={status} aria-current={data.status===status?"page":undefined} href={merchantUrl("customers",{status,q:data.query})}>{label}</Link>)}</nav>
       <Search data={data} placeholder="Name or phone prefix" />
       {data.customers.length ? (
         <div className="grid gap-3 md:grid-cols-2">
@@ -294,6 +297,8 @@ export function CustomersScreen({ data }: { data: MerchantData }) {
                   {c.orderCount} orders · {fmt(c.totalSpent)} spent (real
                   payments)
                 </p>
+                {(c.outstanding??0)>0&&<p className="text-sm font-semibold mt-2">Owes {fmt(c.outstanding??0)}</p>}
+                {(c.overdue??0)>0&&<p className="text-sm text-warning">{fmt(c.overdue??0)} overdue</p>}
               </Card>
             </Link>
           ))}

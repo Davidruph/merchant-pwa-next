@@ -5,7 +5,7 @@ export async function GET(request:Request){
  const {db,businessId}=await requireMerchant();const id=new URL(request.url).searchParams.get('id');if(!z.string().uuid().safeParse(id).success)return json({error:'Invalid order.'},400);
  const order=await db.from('orders').select('id').eq('business_id',businessId).eq('id',id!).maybeSingle();if(order.error||!order.data)return json({error:'Order not found.'},404);
  try{
- const requestRow=await db.from('payment_requests').select('provider,status').eq('business_id',businessId).eq('order_id',id!).maybeSingle();
+ const requestRow=await db.from('payment_requests').select('provider,status').eq('business_id',businessId).eq('order_id',id!).not('provider','in','(cash,bank_transfer)').maybeSingle();
  if(requestRow.error)throw new Error('Unable to load payment details.');
  const settings=await db.from('businesses').select('fee_policy').eq('id',businessId).single();
  if(settings.error)throw new Error('Unable to load fee policy.');

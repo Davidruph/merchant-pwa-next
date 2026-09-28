@@ -27,3 +27,22 @@ test('owner publishes a receiving account separately from Paystack',async({page}
 test('customer sees merchant bank details and reference without a self-confirmation control',async({page})=>{
  await page.goto('/harness/direct');await expect(page.getByText('0012345678',{exact:true})).toBeVisible();await expect(page.getByText('ORD-0001',{exact:true})).toBeVisible();await expect(page.getByText(/does not automatically verify/)).toBeVisible();await expect(page.getByRole('button')).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
 });
+test('a deposit stays outstanding, credit allows fulfilment, and final payment preserves delivery',async({page})=>{
+ await seed(page);
+ const amount=page.getByLabel('Amount received (₦)');
+ await amount.fill('3001');await page.getByRole('checkbox',{name:/I have received/}).check();await expect(page.getByRole('button',{name:'Confirm payment received'})).toBeDisabled();
+ await amount.fill('1000');await page.getByRole('checkbox',{name:/I have received/}).check();await page.getByRole('button',{name:'Confirm payment received'}).click();
+ await expect(page.getByText('Outstanding: ₦2,000',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await expect(page.getByText('Partially paid',{exact:true}).first()).toBeVisible();
+ await page.getByLabel('Payment due date (optional)').fill('2020-01-01');await page.getByRole('button',{name:'Approve fulfilment on credit'}).click();
+ await expect(page.getByText('Overdue: 2020-01-01')).toBeVisible();
+ await page.getByRole('button',{name:'Mark Ready',exact:true}).click();await page.getByRole('button',{name:'Mark Picked Up',exact:true}).click();
+ await page.getByRole('button',{name:'Request Payment',exact:true}).click();
+ await expect(page.getByLabel('Amount received (₦)')).toHaveValue('2000');
+ await page.getByRole('checkbox',{name:/I have received the full/}).check();await page.getByRole('button',{name:'Confirm payment received'}).click();
+ await expect(page.getByText('Payment received and recorded by your team.')).toBeVisible();
+ await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page.getByText('Delivered',{exact:true}).first()).toBeVisible();
+ await page.getByRole('link',{name:'Business receipt',exact:true}).click();await expect(page.getByText('Outstanding',{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+});

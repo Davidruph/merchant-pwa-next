@@ -1,4 +1,6 @@
 "use client";
+import {fmt} from "./merchant/ui";
+import OrderCredit from "./merchant/OrderCredit";
 import FeeSettings from '@/components/payments/FeeSettings';
 import ReceivingAccount from '@/components/payments/ReceivingAccount';
 import BankSetup from "@/components/payments/BankSetup";
@@ -390,6 +392,8 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
             <>
               <Card>
                 <CustomerForm customer={data.customer} />
+                <p className="mt-4 font-semibold">Outstanding: {fmt(data.customer.outstanding??0)}</p>
+                <p className="text-sm text-warning">Overdue: {fmt(data.customer.overdue??0)}</p>
               </Card>
               <Btn
                 full
@@ -466,6 +470,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
         <Pagination data={data} />
         {order && view === "order-detail" && (
           <div className="px-4 pt-4 space-y-4">
+            {data.role !== "staff" && <OrderCredit key={`${order.id}-${order.revision}`} order={order}/>}
             {data.role !== "staff" && order.status === "awaiting_payment" && ["unpaid","failed"].includes(order.paymentStatus) && <Link replace className="block text-primary font-semibold" href={merchantUrl("order-edit",{id:order.id})}>Edit order →</Link>}
             <Link
               className="text-primary text-sm"

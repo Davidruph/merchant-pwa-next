@@ -43,7 +43,9 @@ const statuses = new Set([
   "ready",
   "out_for_delivery",
   "delivered",
-  "cancelled"
+  "cancelled",
+  "owing",
+  "overdue"
 ]);
 type RawCustomer = {
   id: string;
@@ -51,11 +53,16 @@ type RawCustomer = {
   phone: string;
   order_count?: number;
   total_spent_kobo?: number;
+  outstanding_kobo?: number;
+  overdue_kobo?: number;
 };
 type RawOrder = {
+  received_kobo?: number;
+  credit_allowed?: boolean;
+  payment_due_on?: string;
   customer_payment_fee_kobo?:number;
   payment_method?: "cash"|"bank_transfer";
-  payment_requests?: {paid_at:string|null}|{paid_at:string|null}[]|null;
+  payment_requests?: {id:string;amount_kobo:number;provider:string;status:string;paid_at:string;recorded_by:string|null;note:string|null}[]|null;
   revision:number; paid_at?:string;
   id: string;
   number: number;
@@ -84,13 +91,20 @@ function customer(c: RawCustomer): Customer {
     name: c.name,
     phone: c.phone,
     orderCount: Number(c.order_count ?? 0),
+    outstanding: Number(c.outstanding_kobo ?? 0),
+    overdue: Number(c.overdue_kobo ?? 0),
     totalSpent: Number(c.total_spent_kobo ?? 0)
   };
 }
 function order(o: RawOrder): Order {
-  const payment=Array.isArray(o.payment_requests)?o.payment_requests[0]:o.payment_requests;
+  const receipts=(o.payment_requests??[]).filter(p=>p.status==='paid').sort((a,b)=>a.paid_at.localeCompare(b.paid_at));
+  const payment=receipts.at(-1);
   return {
     id: o.id,
+    received: Number(o.received_kobo??0),
+    creditAllowed: o.credit_allowed,
+    dueOn: o.payment_due_on,
+    receipts,
     revision: Number(o.revision), paidAt:payment?.paid_at??o.paid_at,
     number: `ORD-${String(o.number).padStart(4, "0")}`,
     customer: customer(o.customers),
@@ -211,7 +225,10 @@ export async function loadMerchant(
           if (!id) notFound();
           request = request.eq("customer_id", id);
         }
-        if (status !== "all") request = request.eq("status", status);
+        if (status === "owing" || status === "overdue") {
+          request = request.neq("status", "cancelled").neq("payment_status", "paid").eq("payment_simulated", false);
+          if (status === "overdue") request = request.lt("payment_due_on", new Date().toLocaleDateString("en-CA", {timeZone:"Africa/Lagos"}));
+        } else if (status !== "all") request = request.eq("status", status);
         if (query) {
           if (/^\d+$/.test(query.replace(/^ORD-/i, "")))
             request = request.eq("number", Number(query.replace(/^ORD-/i, "")));
@@ -239,6 +256,7 @@ export async function loadMerchant(
           if (!id) notFound();
           request = request.eq("id", id);
         }
+        if (view === "customers" && (status === "owing" || status === "overdue")) request = request.gt(status === "overdue" ? "overdue_kobo" : "outstanding_kobo", 0);
         if (query)
           request = request.or(`name.ilike.${query}%,phone.ilike.${query}%`);
         const response = await request.range(
@@ -267,7 +285,7 @@ export async function loadMerchant(
         if (!id) notFound();
         const response = await db
           .from("orders")
-          .select("*,customers(*),order_items(*),order_status_history(*),payment_requests(paid_at)")
+          .select("*,customers(*),order_items(*),order_status_history(*),payment_requests(id,amount_kobo,provider,status,paid_at,recorded_by,note)")
           .eq("business_id", businessId)
           .eq("id", id)
           .maybeSingle();

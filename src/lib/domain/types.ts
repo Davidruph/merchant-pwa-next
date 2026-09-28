@@ -5,7 +5,7 @@ export type OrderStatus =
   | "out_for_delivery"
   | "delivered"
   | "cancelled";
-export type PaymentStatus = "unpaid" | "pending" | "paid" | "failed";
+export type PaymentStatus = "unpaid" | "partial" | "pending" | "paid" | "failed";
 
 export interface OrderItem {
   clientKey?:string;
@@ -21,8 +21,14 @@ export interface Customer {
   phone: string;
   orderCount: number;
   totalSpent: number;
+  outstanding?: number;
+  overdue?: number;
 }
 export interface Order {
+  received?: number;
+  creditAllowed?: boolean;
+  dueOn?: string;
+  receipts?: {id:string;amount_kobo:number;provider:string;paid_at:string;recorded_by:string|null;note:string|null}[];
   customerPaymentFee?:number;
   paymentMethod?: "cash"|"bank_transfer";
   revision: number;

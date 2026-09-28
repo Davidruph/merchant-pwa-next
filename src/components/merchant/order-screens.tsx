@@ -1,4 +1,6 @@
 "use client";
+import {BalanceSummary} from './OrderBalance';
+import {balanceDue} from '@/lib/domain/balances';
 import { useState } from "react";
 import { toKobo, customerSchema, itemSchema } from "@/lib/domain/schemas";
 import ItemEditor, { ItemImage } from "./ItemEditor";
@@ -98,7 +100,7 @@ export function OrderDetailScreen({
                 ? order.simulated
                   ? "Test payment"
                   : "Payment confirmed"
-                : "Awaiting payment"}
+                : order.paymentStatus === "partial" ? "Partially paid" : "Awaiting payment"}
             </p>
             <p className="text-xs text-ink-secondary mt-0.5">
               Updated {timeAgo(order.updatedAt)}
@@ -171,6 +173,8 @@ export function OrderDetailScreen({
           </div>
         </Card>
 
+        <BalanceSummary order={order}/>
+
         {/* Fulfilment */}
         <Card>
           <p className="text-xs text-ink-secondary mb-2 uppercase tracking-wide font-semibold">
@@ -232,7 +236,7 @@ export function OrderDetailScreen({
           )}
           {["awaiting_payment", "processing", "ready"].includes(
             order.status
-          ) && (
+          ) && !(balanceDue(order)>0&&((order.received??0)>0||order.creditAllowed)) && (
             <Btn
               full
               variant="danger"

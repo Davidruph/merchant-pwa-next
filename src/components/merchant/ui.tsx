@@ -22,6 +22,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 };
 export const PAY_LABEL: Record<PaymentStatus, string> = {
   unpaid: "Unpaid",
+  partial: "Partially paid",
   pending: "Payment Sent",
   paid: "Paid",
   failed: "Payment Failed"
@@ -48,6 +49,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
 export function PayBadge({ status }: { status: PaymentStatus }) {
   const colors: Record<PaymentStatus, string> = {
     unpaid: "bg-warning-soft text-warning",
+    partial: "bg-warning-soft text-warning",
     pending: "bg-primary-soft text-primary",
     paid: "bg-success-soft text-success",
     failed: "bg-danger-soft text-danger"

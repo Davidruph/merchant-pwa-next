@@ -253,7 +253,7 @@ These are proposals, not currently delivered features. Priorities reflect the ex
 | --- | --- | --- | --- |
 | Next | Product catalogue and saved item prices | Faster repeat order entry and consistent product names | Product/variant model, image reuse and permissions |
 | Next | Automatic invitation emails | Removes manual copying and makes joining a team easier | Email provider, invitation links, resend/revoke controls and delivery tracking |
-| Next | Discounts, deposits and balance tracking | Supports common merchant sales arrangements | Clear rules for totals, partial payments and receipts |
+| Next | Discounts | Supports merchant promotions | Clear rules for totals and receipts |
 | Next | CSV exports for orders and expenses | Easier record keeping and accountant handoff | Export permissions, filtering and large-export handling |
 | Next | Better analytics filters | Answers questions by product, customer or team member | Reliable categories/product IDs and clear metric definitions |
 | Later | Inventory and low-stock alerts | Helps avoid selling unavailable items | Stock movements, reservations, returns and concurrent updates |
@@ -288,3 +288,7 @@ First verify the hosted foundation and physical-device experience. Then reduce d
 | Database migrations | `supabase/migrations/` |
 | Maintenance | `scripts/cleanup-item-images.mjs` |
 | Automated checks | `tests/`, `tests/browser/`, `scripts/http-smoke.mjs` |
+
+## Customer credit update
+
+Deposits, customer balances, due dates, payment history and fulfilment on credit are implemented. See [migration and workflow notes](CUSTOMER_CREDIT.md).

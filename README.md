@@ -144,3 +144,7 @@ permission from returning after reload. If storage cannot be removed either, the
 banner explains that the visitor must clear the site’s stored data before reloading.
 Browser tests cover opt-in/rejection, reloads, new tabs, withdrawal, cross-tab changes,
 expiry, invalid records, storage failures, private routes and URL redaction.
+
+### Customer credit and partial payments
+
+Orders support deposits, multiple cash/transfer receipts, Paystack balance settlement, customer balances, optional due dates and owner/admin credit approval. See [setup and migration notes](docs/CUSTOMER_CREDIT.md). Apply `supabase/migrations/202609280001_customer_credit.sql` before deploying this version.
