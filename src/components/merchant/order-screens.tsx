@@ -68,6 +68,7 @@ export function OrderDetailScreen({order}: {order: Order}) {
   return (
     <div className="flex flex-col">
       <div className="px-4 py-4 flex flex-col gap-4">
+        {order.openingDebt&&<Card><p className="font-semibold">Existing debt</p><p className="text-sm text-ink-secondary mt-1">This is the unpaid balance brought into Kanti. Earlier payments are not included.</p></Card>}
         {/* Status banner */}
         <div
           className={`rounded-2xl px-4 py-3 flex items-center justify-between ${
@@ -93,7 +94,7 @@ export function OrderDetailScreen({order}: {order: Order}) {
             </p>
           </div>
           <div className="flex flex-col items-end gap-1">
-            <StatusBadge status={order.status} />
+            {order.openingDebt?<span className="text-xs text-ink-secondary">Existing debt</span>:<StatusBadge status={order.status} />}
             <PayBadge status={order.paymentStatus} />
           </div>
         </div>
@@ -162,7 +163,7 @@ export function OrderDetailScreen({order}: {order: Order}) {
         <BalanceSummary order={order}/>
 
         {/* Fulfilment */}
-        <Card>
+        {!order.openingDebt&&<Card>
           <p className="text-xs text-ink-secondary mb-2 uppercase tracking-wide font-semibold">
             Fulfilment
           </p>
@@ -177,7 +178,7 @@ export function OrderDetailScreen({order}: {order: Order}) {
               {order.address}
             </p>
           )}
-        </Card>
+        </Card>}
 
         {/* Order timeline */}
         <Card>
@@ -187,7 +188,7 @@ export function OrderDetailScreen({order}: {order: Order}) {
           <div className="flex flex-col gap-3">
             {order.history
               .map((h) => ({
-                label: STATUS_LABEL[h.status as OrderStatus] ?? h.status,
+                label: order.openingDebt&&h.status==='delivered'?'Existing debt added':STATUS_LABEL[h.status as OrderStatus] ?? h.status,
                 time: h.created_at,
                 done: true
               }))

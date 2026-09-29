@@ -18,7 +18,7 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
  alter table storage.objects enable row level security;
  grant usage on schema storage to authenticated,anon;grant select,insert on storage.objects to authenticated;
  grant usage on schema auth,public to authenticated,anon; grant execute on function auth.uid() to authenticated,anon;`);
- for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')&&!f.includes('manual_payments')&&!f.includes('fee_sharing')&&!f.includes('platform_admin')&&!f.includes('activity_pagination')&&!f.includes('_support')&&!f.includes('customer_credit')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
+ for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')&&!f.includes('retire_legacy')&&!f.includes('manual_payments')&&!f.includes('fee_sharing')&&!f.includes('platform_admin')&&!f.includes('activity_pagination')&&!f.includes('_support')&&!f.includes('customer_credit')&&!f.includes('opening_debts')).sort())await db.exec(await readFile(`supabase/migrations/${file}`,'utf8'));
  await db.query('insert into auth.users values ($1,$2,now()),($3,$4,now()),($5,$6,now())',[A,'a@example.com',B,'b@example.com',C,'c@example.com']);
  async function as(user:string,role='authenticated'){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec(`set role ${role}`);}
  async function rpc<T=string>(fn:string,args:unknown[]=[]){const response=await db.query<{value:T}>(`select public.${fn}(${args.map((_,i)=>`$${i+1}`).join(',')}) as value`,args);return response.rows[0].value;}
@@ -449,6 +449,34 @@ test('PostgreSQL migrations, tenant isolation, transactions and public boundarie
   const analytics=await rpc<BusinessAnalytics>('business_analytics',[bb,30,'Africa/Lagos']);
   const uncollected=(await db.query<{amount:number}>("select coalesce(sum(greatest(total_kobo-received_kobo,0)),0) as amount from public.orders where business_id=$1 and status<>'cancelled' and created_at>now()-interval '29 days'",[bb])).rows[0];assert.equal(analytics.summary.uncollected_value,Number(uncollected.amount));
   await as(A);assert.equal((await db.query('select * from public.payment_requests where order_id=$1',[manual])).rows.length,0);assert.equal((await db.query('select * from public.customer_summaries where id=$1',[customer])).rows.length,0);
+ });
+
+ await t.test('opening debts are isolated, idempotent and excluded from new sales while repayments count as received money',async()=>{
+  await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await db.exec(await readFile('supabase/migrations/202609290001_opening_debts.sql','utf8'));
+  await as(B);
+  const before=await rpc<BusinessAnalytics>('business_analytics',[bb,30,'Africa/Lagos']);const statsBefore=await rpc<{revenue:number;order_count:number}>('dashboard_stats',[bb]);
+  const payload={request_id:uuid(701),customer:{name:'Old debt customer',phone:'+2348022222222'},description:'Rice bought before Kanti',amount_kobo:3500000,due_on:'2020-01-01'};
+  await as(C);await assert.rejects(rpc('create_opening_debt',[bb,payload]));
+  await as(A);await assert.rejects(rpc('create_opening_debt',[bb,payload]));await assert.rejects(rpc('debt_summary',[bb]));
+  await as('','anon');await assert.rejects(rpc('create_opening_debt',[bb,payload]));await assert.rejects(rpc('debt_summary',[bb]));
+  await as(B);
+  for(const amount of [0,-1,1.5,'100',null,2000000001])await assert.rejects(rpc('create_opening_debt',[bb,{...payload,amount_kobo:amount}]));
+  await assert.rejects(rpc('create_opening_debt',[bb,{...payload,description:''}]));
+  await assert.rejects(rpc('create_opening_debt',[bb,{...payload,customer_id:ca}]));
+  const oid=await rpc('create_opening_debt',[bb,payload]);assert.equal(await rpc('create_opening_debt',[bb,payload]),oid);
+  await assert.rejects(rpc('create_opening_debt',[bb,{...payload,amount_kobo:100}]));
+  const order=(await db.query<{customer_id:string;opening_debt:boolean;status:string;received_kobo:number;revision:number}>('select * from public.orders where id=$1',[oid])).rows[0];assert.equal(order.opening_debt,true);assert.equal(order.status,'delivered');assert.equal(Number(order.received_kobo),0);
+  assert.equal((await db.query('select * from public.payment_requests where order_id=$1',[oid])).rows.length,0);
+  const customer=(await db.query<{outstanding_kobo:number;overdue_kobo:number;order_count:number}>('select * from public.customer_summaries where id=$1',[order.customer_id])).rows[0];assert.equal(Number(customer.outstanding_kobo),3500000);assert.equal(Number(customer.overdue_kobo),3500000);assert.equal(Number(customer.order_count),0);
+  const after=await rpc<BusinessAnalytics>('business_analytics',[bb,30,'Africa/Lagos']);assert.equal(after.summary.order_count,before.summary.order_count);assert.equal(after.summary.order_value,before.summary.order_value);assert.equal(after.summary.revenue,before.summary.revenue);assert.deepEqual(after.products,before.products);
+  const statsAfter=await rpc<{revenue:number;order_count:number}>('dashboard_stats',[bb]);assert.equal(statsAfter.revenue,statsBefore.revenue);assert.equal(statsAfter.order_count,statsBefore.order_count);
+  const summaryBefore=await rpc<{outstanding:number;overdue:number;customers:number}>('debt_summary',[bb]);
+  await rpc('confirm_manual_payment',[bb,{id:oid,request_id:uuid(702),amount_kobo:1000000,method:'cash',confirmed:true,expected_total:3500000,expected_revision:order.revision}]);
+  const summaryAfter=await rpc<{outstanding:number;overdue:number}>('debt_summary',[bb]);assert.equal(summaryBefore.outstanding-summaryAfter.outstanding,1000000);assert.equal(summaryBefore.overdue-summaryAfter.overdue,1000000);
+  assert.equal((await rpc<{revenue:number}>('dashboard_stats',[bb])).revenue-statsBefore.revenue,1000000);
+  const link=await rpc('share_order',[bb,oid]);await as('','anon');const publicDebt=await rpc<{opening_debt:boolean;balance_kobo:number}>('public_order',[link]);assert.equal(publicDebt.opening_debt,true);assert.equal(publicDebt.balance_kobo,2500000);
+  await as(A);assert.equal((await db.query('select * from public.orders where id=$1',[oid])).rows.length,0);
  });
 
  } finally {await db.close();}

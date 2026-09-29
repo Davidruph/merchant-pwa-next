@@ -6,6 +6,7 @@ const phone = z.string().transform(v=>v.replace(/[\u200e\u200f\u202a-\u202e]/g,'
 export const businessSchema = z.object({ name, phone, sells: z.string().trim().min(2, 'Tell us what you sell.').max(240) });
 export const draftSchema = z.object({ name: z.string().max(120), phone: z.string().max(25), sells: z.string().max(240) });
 export const customerSchema = z.object({ name, phone });
+export const debtSchema = z.object({request_id:z.string().uuid(),customer_id:z.string().uuid().optional(),customer:customerSchema.optional(),description:z.string().trim().min(2).max(240),amount_kobo:z.number().int().min(1).max(2_000_000_000),due_on:z.union([z.string().date(),z.literal('')])}).refine(v=>Boolean(v.customer_id||v.customer),{message:'Choose a customer.',path:['customer']});
 export const moneySchema = z.number().int().min(0).max(2_000_000_000);
 export const imagePathSchema = z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/);
 export const itemSchema = z.object({ id:z.string().uuid().optional(), description: z.string().trim().max(240).default(''), image_path: imagePathSchema.optional(), quantity: z.number().int().min(1).max(10000), unit_price_kobo: moneySchema }).refine(v=>Boolean(v.description || v.image_path), {message:'Add an item name or image.',path:['description']});

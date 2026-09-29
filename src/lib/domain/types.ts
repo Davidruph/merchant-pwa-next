@@ -25,6 +25,7 @@ export interface Customer {
   overdue?: number;
 }
 export interface Order {
+  openingDebt?: boolean;
   received?: number;
   creditAllowed?: boolean;
   dueOn?: string;
@@ -69,6 +70,8 @@ export interface BusinessAnalytics {
 }
 export interface AuditEvent { id:string; actor_id:string|null; actor_name:string; action:string; resource:string; resource_id:string; order_id:string|null; metadata:Record<string,unknown>; created_at:string; }
 export interface MerchantData {
+ debtSummary?: {outstanding:number;overdue:number;customers:number};
+ paymentIntent?: "record"|"link";
   paymentMode?: "test"|"live"|"unconfigured";
  audit: AuditEvent[];
  analytics: BusinessAnalytics | null;

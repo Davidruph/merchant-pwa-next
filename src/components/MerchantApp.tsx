@@ -1,5 +1,7 @@
 "use client";
 import {fmt} from "./merchant/ui";
+import NewDebt from "./merchant/NewDebt";
+import {MoneyOwed,CustomerDebts} from "./merchant/MoneyOwed";
 import OrderToolbar from "./merchant/OrderToolbar";
 import FeeSettings from '@/components/payments/FeeSettings';
 import ReceivingAccount from '@/components/payments/ReceivingAccount';
@@ -142,7 +144,8 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
     analytics: "Analytics",
     payments: "Payments",
     notifications: "Activity",
-    "order-request-payment": "Request Payment",
+    "order-request-payment": "Payments",
+    debts:"Money owed", "new-debt":"Add a debt", "customer-debts":data.customer?.name??"Customer debts",
     "customer-detail": data.customer?.name ?? "Customer",
     receipt: "Business receipt"
   };
@@ -319,6 +322,9 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
       <>
         <TopBar title={subTitles[view] ?? "Your business"} onBack={back} />
         <div className="px-4 py-4 space-y-4">
+          {view === "debts" && <MoneyOwed data={data}/>}
+          {view === "customer-debts" && <CustomerDebts data={data}/>}
+          {view === "new-debt" && <NewDebt key={data.customer?.id??"new"} data={data}/>}
           {view === "guide" && <FirstOrderGuide role={data.role} onNewOrder={startOrder} />}
           {view === "expenses" && <ExpensesScreen data={data} />}
           {view === "payments" && <PaymentsScreen data={data} />}
@@ -376,6 +382,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
             <>
               <Card>
                 <CustomerForm customer={data.customer} />
+                <Link className="inline-block text-primary font-semibold py-3" href={merchantUrl("customer-debts",{id:data.customer.id})}>View debts / record a payment →</Link>
                 <p className="mt-4 font-semibold">Outstanding: {fmt(data.customer.outstanding??0)}</p>
                 <p className="text-sm text-warning">Overdue: {fmt(data.customer.overdue??0)}</p>
               </Card>
@@ -452,7 +459,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
         <fieldset disabled={busy} className="min-w-0">
           {content()}
         </fieldset>
-        <Pagination data={data} />
+        {view!=="new-debt"&&<Pagination data={data} />}
         {order && view === "order-detail" && <section className="p-4"><h2 id="order-activity" tabIndex={-1} className="font-semibold mb-3">Order activity</h2><AuditList events={data.audit}/></section>}
         {(
           <BottomNav

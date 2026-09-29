@@ -13,5 +13,5 @@ export function previousWorkspaceUrl(){return entries.at(-2);}
 export function canReturnTo(previous:string|undefined,destination:string,view:string){
  if(!previous)return false;
  const path=previous.split('?')[0];
- return path===destination || (view==='order-detail' && /^\/customers\/[^/]+$/.test(path));
+ return path===destination || (view==='order-detail' && /^\/(customers|money-owed)\/[^/]+$/.test(path));
 }

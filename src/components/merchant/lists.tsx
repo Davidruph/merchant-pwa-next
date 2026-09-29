@@ -1,4 +1,5 @@
 "use client";
+import {DebtQuickActions} from "./MoneyOwed";
 import { ThemePicker } from "@/components/theme/Theme";
 import { InstallCard } from "@/components/pwa/Install";
 import { PrivacySettingsButton } from "@/components/legal/PrivacyControls";
@@ -114,7 +115,7 @@ export function OrderCards({ orders }: { orders: Order[] }) {
               <p className="font-bold tabular">{fmt(o.total)}</p>
             </div>
             <div className="flex flex-wrap gap-2 mt-3">
-              <StatusBadge status={o.status} />
+              {o.openingDebt?<span className="text-xs text-ink-secondary">Existing debt</span>:<StatusBadge status={o.status} />}
               <PayBadge status={o.paymentStatus} />
               {o.simulated && (
                 <span className="text-xs text-warning">Test payment</span>
@@ -177,6 +178,8 @@ export function HomeScreen({ data }: { data: MerchantData }) {
           <Icon.Bell />
         </Link>
       </header>
+      <DebtQuickActions manager={data.role!=="staff"}/>
+      {data.debtSummary&&<Link className="block rounded-2xl border border-border bg-surface p-4" href={merchantUrl("debts")}><p className="text-sm text-ink-secondary">Money customers owe you</p><p className="text-2xl font-bold mt-1">{fmt(data.debtSummary.outstanding)}</p><p className="text-sm text-primary mt-2">{data.debtSummary.customers} customers · View money owed →</p></Link>}
       <Link href={merchantUrl("guide")} className="block rounded-2xl border border-primary/20 bg-primary-soft p-5">
         <p className="font-semibold text-primary">Your first order, step by step →</p>
         <p className="mt-1 text-sm text-ink-secondary">Get set up, collect payment and complete your first delivery or pickup.</p>
@@ -359,6 +362,7 @@ export function MoreScreen({
         ...(data.role !== "staff"
           ? [["Analytics", "Trends, products & spending", "analytics"]]
           : []),
+        ["Money owed", "Customer debts & repayments", "debts"],
         ["Payments", "Payment links & transactions", "payments"],
         ["Activity", "Order and payment updates", "notifications"]
       ]

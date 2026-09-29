@@ -14,6 +14,7 @@ import type {
 } from "./domain/types";
 
 const views = new Set([
+  "debts", "new-debt", "customer-debts",
   "guide",
   "home",
   "orders",
@@ -57,6 +58,7 @@ type RawCustomer = {
   overdue_kobo?: number;
 };
 type RawOrder = {
+  opening_debt?: boolean;
   received_kobo?: number;
   credit_allowed?: boolean;
   payment_due_on?: string;
@@ -101,6 +103,7 @@ function order(o: RawOrder): Order {
   const payment=receipts.at(-1);
   return {
     id: o.id,
+    openingDebt:o.opening_debt,
     received: Number(o.received_kobo??0),
     creditAllowed: o.credit_allowed,
     dueOn: o.payment_due_on,
@@ -163,6 +166,7 @@ export async function loadMerchant(
       : null;
   const business = { ...(member.businesses as unknown as Business) };
   const result: MerchantData = {
+    paymentIntent:params.mode==="link"?"link":"record",
     paymentMode: paymentConfigured()?paymentMode():'unconfigured',
     analytics: null,
     audit: [],
@@ -209,24 +213,24 @@ export async function loadMerchant(
     result.preferences = response.data?.preferences ?? result.preferences;
   })();
   const jobs: Promise<void>[] = [preferences];
-  if (["home", "orders", "customer-detail"].includes(view))
+  if (["home", "orders", "customer-detail", "customer-debts"].includes(view))
     jobs.push(
       (async () => {
         let request = db
           .from("orders")
           .select(
-            "*, customers!inner(*)",
+            "*, customers!inner(*), order_items(description,quantity,unit_price_kobo)",
             view === "home" ? undefined : { count: "exact" }
           )
           .eq("business_id", businessId)
           .order("created_at", { ascending: false })
           .order("id");
-        if (view === "customer-detail") {
+        if (view === "customer-detail" || view === "customer-debts") {
           if (!id) notFound();
           request = request.eq("customer_id", id);
         }
-        if (status === "owing" || status === "overdue") {
-          request = request.neq("status", "cancelled").neq("payment_status", "paid").eq("payment_simulated", false);
+        if (view === "customer-debts" || status === "owing" || status === "overdue") {
+          request = request.neq("status", "cancelled").neq("payment_status", "paid").eq("payment_simulated", false).gt("total_kobo",0);
           if (status === "overdue") request = request.lt("payment_due_on", new Date().toLocaleDateString("en-CA", {timeZone:"Africa/Lagos"}));
         } else if (status !== "all") request = request.eq("status", status);
         if (query) {
@@ -243,7 +247,7 @@ export async function loadMerchant(
         result.count = response.count ?? 0;
       })()
     );
-  if (["customers", "new-order-customer", "customer-detail", "order-edit"].includes(view))
+  if (["customers", "new-order-customer", "customer-detail", "order-edit", "debts", "new-debt", "customer-debts"].includes(view))
     jobs.push(
       (async () => {
         let request = db
@@ -252,20 +256,20 @@ export async function loadMerchant(
           .eq("business_id", businessId)
           .order("created_at", { ascending: false })
           .order("id");
-        if (view === "customer-detail") {
+        if (view === "customer-detail" || view === "customer-debts") {
           if (!id) notFound();
           request = request.eq("id", id);
         }
-        if (view === "customers" && (status === "owing" || status === "overdue")) request = request.gt(status === "overdue" ? "overdue_kobo" : "outstanding_kobo", 0);
+        if (view === "debts" || (view === "customers" && (status === "owing" || status === "overdue"))) request = request.gt(status === "overdue" ? "overdue_kobo" : "outstanding_kobo", 0);
         if (query)
           request = request.or(`name.ilike.${query}%,phone.ilike.${query}%`);
         const response = await request.range(
-          view === "customer-detail" ? 0 : start,
-          view === "customer-detail" ? 0 : start + PAGE_SIZE - 1
+          ["customer-detail","customer-debts"].includes(view) ? 0 : start,
+          ["customer-detail","customer-debts"].includes(view) ? 0 : start + PAGE_SIZE - 1
         );
         check(response.error);
         result.customers = (response.data as RawCustomer[]).map(customer);
-        if (view === "customer-detail") {
+        if (view === "customer-detail" || view === "customer-debts") {
           result.customer = result.customers[0] ?? null;
           if (!result.customer) notFound();
         } else result.count = response.count ?? 0;
@@ -294,6 +298,12 @@ export async function loadMerchant(
         result.order = order(response.data as unknown as RawOrder);
       })()
     );
+  if (["home","debts"].includes(view)) jobs.push((async()=>{
+    const response=await db.rpc('debt_summary',{bid:businessId});check(response.error);result.debtSummary=response.data;
+  })());
+  if (view==='new-debt'&&typeof params.customer==='string'&&z.string().uuid().safeParse(params.customer).success) jobs.push((async()=>{
+    const response=await db.from('customer_summaries').select('*').eq('business_id',businessId).eq('id',params.customer as string).maybeSingle();check(response.error);if(!response.data)notFound();result.customer=customer(response.data as RawCustomer);
+  })());
   if (view === "home") {
     jobs.push(
       (async () => {
@@ -390,10 +400,9 @@ export async function loadMerchant(
           .from("payment_requests")
           .select("payment_events(event,created_at)")
           .eq("business_id", businessId)
-          .eq("order_id", id!)
-          .maybeSingle();
+          .eq("order_id", id!);
         check(response.error);
-        result.paymentHistory = (response.data?.payment_events ?? []).sort(
+        result.paymentHistory = (response.data??[]).flatMap(p=>p.payment_events??[]).sort(
           (a, b) => a.created_at.localeCompare(b.created_at)
         );
       })()

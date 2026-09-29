@@ -82,7 +82,7 @@ export function PaymentsScreen({ data }: { data: MerchantData }) {
 }
 export function PaymentScreen({data}:{data:MerchantData}) {
  const order=data.order!;
- return <div className="space-y-4"><Card><p className="font-semibold">{order.number} · {fmt(order.total)}</p><p className="text-sm text-ink-secondary">{order.customer.name}</p></Card><OrderPayment canConfirm={data.role==='owner'||data.role==='admin'} order={order} mode={data.paymentMode??'unconfigured'}/></div>;
+ return <div className="space-y-4"><Card><p className="font-semibold">{order.number} · {fmt(order.total)}</p><p className="text-sm text-ink-secondary">{order.customer.name}</p></Card><OrderPayment key={order.id} initialIntent={data.paymentIntent} canConfirm={data.role==='owner'||data.role==='admin'} order={order} mode={data.paymentMode??'unconfigured'}/></div>;
 }
 export function TeamScreen({
   data,

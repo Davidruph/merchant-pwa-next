@@ -150,3 +150,7 @@ expiry, invalid records, storage failures, private routes and URL redaction.
 Orders support deposits, multiple cash/transfer receipts, Paystack balance settlement, customer balances, optional due dates and owner/admin credit approval. See [setup and migration notes](docs/CUSTOMER_CREDIT.md). Apply `supabase/migrations/202609280001_customer_credit.sql` before deploying this version.
 
 Order details have a sticky toolbar for Payment, Edit, Receipt and Activity, with credit, sharing and cancellation under More. The next fulfilment action stays visible beneath the shortcuts. Payment setup notices distinguish missing app configuration from a missing business settlement account. These interface changes need no additional migration.
+
+### Money owed and quick actions
+
+The dashboard now links directly to Add a debt, Record a payment, and Money owed. Vendors can bring in an existing unpaid balance without recording a new sale, review customer debts, and record instalments. Apply `supabase/migrations/202609290001_opening_debts.sql` before deploying these screens. See [customer credit notes](docs/CUSTOMER_CREDIT.md) for balance/accounting rules and migration order.

@@ -8,7 +8,7 @@ async function seed(page:Page,role='owner',locked=false){
  await page.goto(`/orders/${order.id}/payment`);
 }
 test('cash confirmation requires explicit receipt and produces a cash receipt',async({page})=>{
- await seed(page);await expect(page.getByText(/Estimated settlement:/)).toContainText('2,805');
+ await seed(page);await expect(page.getByRole('button',{name:'Record money received',exact:true})).toHaveAttribute('aria-pressed','true');
  const confirm=page.getByRole('button',{name:'Confirm payment received'});await expect(confirm).toBeDisabled();
  await page.getByRole('radio',{name:'Cash',exact:true}).check();await page.getByRole('checkbox',{name:/I have received the full/}).check();await confirm.click();
  await expect(page.getByText('Payment received and recorded by your team.')).toBeVisible();
@@ -39,7 +39,7 @@ test('a deposit stays outstanding, credit allows fulfilment, and final payment p
  await page.getByLabel('Payment due date (optional)').fill('2020-01-01');await page.getByRole('button',{name:'Approve fulfilment on credit'}).click();
  await expect(page.getByText('Overdue: 2020-01-01')).toBeVisible();
  await page.getByRole('button',{name:'Mark Ready',exact:true}).click();await page.getByRole('button',{name:'Mark Picked Up',exact:true}).click();
- await page.getByRole('button',{name:'Request Payment',exact:true}).click();
+ await page.getByRole('button',{name:'Payments',exact:true}).click();
  await expect(page.getByLabel('Amount received (₦)')).toHaveValue('2000');
  await page.getByRole('checkbox',{name:/I have received the full/}).check();await page.getByRole('button',{name:'Confirm payment received'}).click();
  await expect(page.getByText('Payment received and recorded by your team.')).toBeVisible();
@@ -49,9 +49,9 @@ test('a deposit stays outstanding, credit allows fulfilment, and final payment p
 });
 test('checkout notices distinguish server setup from a missing settlement account',async({page})=>{
  await seed(page);
- await page.route('**/api/paystack/order?*',route=>route.fulfill({json:{ready:false,unavailableReason:'server_setup',manualAvailable:true,checkout:null}}));await page.reload();
+ await page.route('**/api/paystack/order?*',route=>route.fulfill({json:{ready:false,unavailableReason:'server_setup',manualAvailable:true,checkout:null}}));await page.reload();await page.getByRole('button',{name:'Send payment link',exact:true}).click();await page.getByText('Accept payment online',{exact:true}).click();
  await expect(page.getByText('Online payments have not been enabled for this app. Contact Kanti support to enable Paystack.')).toBeVisible();
  await expect(page.getByRole('link',{name:'Connect a Paystack settlement account →'})).toHaveCount(0);
- await page.route('**/api/paystack/order?*',route=>route.fulfill({json:{ready:false,unavailableReason:'settlement_account',mode:'live',manualAvailable:true,checkout:null}}));await page.reload();
+ await page.route('**/api/paystack/order?*',route=>route.fulfill({json:{ready:false,unavailableReason:'settlement_account',mode:'live',manualAvailable:true,checkout:null}}));await page.reload();await page.getByRole('button',{name:'Send payment link',exact:true}).click();await page.getByText('Accept payment online',{exact:true}).click();
  await expect(page.getByText('Your business has no Paystack settlement account connected for live payments.')).toBeVisible();await expect(page.getByRole('link',{name:'Connect a Paystack settlement account →'})).toBeVisible();
 });

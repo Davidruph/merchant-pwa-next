@@ -55,7 +55,7 @@ export default function OrderToolbar({order,manager,busy,onBack,onPayment,onDeli
   <div ref={toolbar} className="order-toolbar sticky top-0 z-40 bg-canvas border-b border-border shadow-sm">
    <TopBar title={order.number} onBack={onBack}/>
    <nav aria-label="Order actions" className="grid grid-cols-5 gap-1 px-2 py-2">
-    <button className={actionClass} disabled={busy} onClick={onPayment} aria-label={order.paymentStatus==='paid'||order.status==='cancelled'?'Payment details':'Request Payment'}><ActionIcon name="payment"/><span>Payment</span></button>
+    <button className={actionClass} disabled={busy} onClick={onPayment} aria-label={'Payments'}><ActionIcon name="payment"/><span>Payment</span></button>
     {editable?<Link replace className={actionClass} aria-label="Edit order" aria-disabled={busy} onClick={e=>{if(busy)e.preventDefault();}} href={merchantUrl('order-edit',{id:order.id})}><ActionIcon name="edit"/><span>Edit</span></Link>:<button className={actionClass} disabled title={manager?'Editing is available before payment and fulfilment.':'Only owners and admins can edit orders.'}><ActionIcon name="edit"/><span>Edit</span></button>}
     <Link replace className={actionClass} aria-label="Business receipt" aria-disabled={busy} onClick={e=>{if(busy)e.preventDefault();}} href={merchantUrl('receipt',{id:order.id})}><ActionIcon name="receipt"/><span>Receipt</span></Link>
     <button className={actionClass} onClick={activity}><ActionIcon name="activity"/><span>Activity</span></button>

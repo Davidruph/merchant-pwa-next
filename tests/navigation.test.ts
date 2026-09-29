@@ -28,3 +28,13 @@ test('child screens replace the order entry and preserve the list as the real ba
  assert.equal(canReturnTo(undefined,'/orders','order-detail'),false);
  navigationIntent('pop');observeWorkspaceUrl('/orders?q=bag');assert.equal(previousWorkspaceUrl(),undefined);
 });
+
+test('money owed links preserve customer selection and payment intent',()=>{
+ assert.equal(merchantUrl('debts'),'/money-owed');
+ assert.equal(merchantUrl('new-debt',{customer:'one'}),'/money-owed/new?customer=one');
+ assert.deepEqual(workspaceRoute(['money-owed','new']),{view:'new-debt'});
+ assert.deepEqual(workspaceRoute(['money-owed','one']),{view:'customer-debts',id:'one'});
+ assert.equal(merchantUrl('order-request-payment',{id:'two',mode:'record'}),'/orders/two/payment?mode=record');
+ assert.equal(backDestination('customer-debts'),'/money-owed');
+ assert.equal(canReturnTo('/money-owed/one','/orders','order-detail'),true);
+});
