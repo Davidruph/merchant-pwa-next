@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {test,expect} from '@playwright/test';
 test('landing order preview and FAQs respond to touch and keyboard',async({page})=>{
  await page.goto('http://127.0.0.1:3211/');
@@ -46,16 +47,18 @@ test('setup demo supports step selection, next, replay and keyboard',async({page
 test('shared links use the new social image',async({page,request})=>{
  await page.goto('http://127.0.0.1:3211/');
  const og=page.locator('meta[property="og:image"]');
- await expect(og).toHaveAttribute('content',/\/social-image\?v=orders-2$/);
- await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content','1200');
- await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content','630');
- const response=await request.get('http://127.0.0.1:3211/social-image?v=orders-2');
- expect(response.ok()).toBe(true);
- expect(response.headers()['content-type']).toContain('image/png');
- const png=await response.body();
- expect(png.readUInt32BE(16)).toBe(1200);
- expect(png.readUInt32BE(20)).toBe(630);
- await test.info().attach('social-preview',{body:png,contentType:'image/png'});
+ await expect(og).toHaveAttribute('content',/\/og-image\.png\?v=678ccd2cf1bb$/);
+ const original=await readFile('public/og-image.png');
+ await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content',String(original.readUInt32BE(16)));
+ await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content',String(original.readUInt32BE(20)));
+ await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content',await og.getAttribute('content') as string);
+ for(const path of ['/og-image.png?v=678ccd2cf1bb','/social-image?v=orders-2']){
+  const response=await request.get(`http://127.0.0.1:3211${path}`);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toContain('image/png');
+  expect((await response.body()).equals(original)).toBe(true);
+ }
+ await test.info().attach('social-preview',{body:original,contentType:'image/png'});
 });
 
 test('daily workflow explains payment choices and shows the receipt',async({page})=>{

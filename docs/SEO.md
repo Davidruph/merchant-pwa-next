@@ -8,8 +8,12 @@ it must be an HTTPS origin without a path. Redeploy after changing it. Keep paym
 The homepage, terms and privacy pages have their own canonical metadata and appear
 in `/sitemap.xml`. `/robots.txt` is a dedicated text route. Private and login pages
 inherit `noindex`; public pages opt in. Vercel preview deployments disallow crawling,
-emit noindex on public pages and have an empty sitemap. The social card is generated
-at `/social-image`. No analytics consent changes are required.
+emit noindex on public pages and have an empty sitemap. The social card uses
+`public/og-image.png`. After replacing it, update the `socialImage` URL version in
+`src/lib/seo.ts` (use the first 12 characters of the file's SHA-256 hash), update its
+width and height if needed, and redeploy. The old `/social-image` endpoint also serves
+this file. Sharing services may retain previously fetched previews until they refresh
+that page's metadata. No analytics consent changes are required.
 
 After deploying:
 1. Add a URL-prefix property for `https://getkanti.com/` in Google Search Console.

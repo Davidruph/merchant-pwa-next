@@ -7,7 +7,7 @@ export function siteOrigin(value = process.env.SITE_URL): string {
   }
   return url.origin;
 }
-export const socialImage = { url: '/social-image?v=orders-2', width: 1200, height: 630, alt: 'Kanti — Orders. Payments. Deliveries. In one place.' };
+export const socialImage = { url: '/og-image.png?v=678ccd2cf1bb', width: 2706, height: 1854, alt: 'Kanti — Orders. Payments. Deliveries. In one place.' };
 
 export const isPreview = process.env.VERCEL_ENV === 'preview';
 export const siteTitle = 'Kanti | Order Management for Nigerian Small Businesses';
