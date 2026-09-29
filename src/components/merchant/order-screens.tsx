@@ -1,6 +1,5 @@
 "use client";
 import {BalanceSummary} from './OrderBalance';
-import {balanceDue} from '@/lib/domain/balances';
 import { useState } from "react";
 import { toKobo, customerSchema, itemSchema } from "@/lib/domain/schemas";
 import ItemEditor, { ItemImage } from "./ItemEditor";
@@ -65,22 +64,9 @@ export function MoneyInput({
     </div>
   );
 }
-export function OrderDetailScreen({
-  order,
-  onBack,
-  onRequestPayment,
-  onArrangeDelivery,
-  onAdvanceStatus
-}: {
-  order: Order;
-  onBack: () => void;
-  onRequestPayment: () => void;
-  onArrangeDelivery: () => void;
-  onAdvanceStatus: (o: Order) => void;
-}) {
+export function OrderDetailScreen({order}: {order: Order}) {
   return (
     <div className="flex flex-col">
-      <TopBar title={order.number} onBack={onBack} />
       <div className="px-4 py-4 flex flex-col gap-4">
         {/* Status banner */}
         <div
@@ -192,63 +178,6 @@ export function OrderDetailScreen({
             </p>
           )}
         </Card>
-
-        {/* Actions */}
-        <div className="flex flex-col gap-2">
-          {order.paymentStatus !== "paid" && order.status !== "cancelled" && (
-            <Btn full onClick={onRequestPayment}>
-              Request Payment
-            </Btn>
-          )}
-
-          {order.status === "processing" && (
-            <Btn
-              full
-              variant="secondary"
-              onClick={() => onAdvanceStatus({ ...order, status: "ready" })}
-            >
-              Mark Ready
-            </Btn>
-          )}
-          {order.status === "ready" && order.fulfilment === "delivery" && (
-            <Btn full variant="secondary" onClick={onArrangeDelivery}>
-              <Icon.Truck />
-              Arrange Delivery
-            </Btn>
-          )}
-          {order.status === "ready" && order.fulfilment === "pickup" && (
-            <Btn
-              full
-              variant="secondary"
-              onClick={() => onAdvanceStatus({ ...order, status: "delivered" })}
-            >
-              Mark Picked Up
-            </Btn>
-          )}
-          {order.status === "out_for_delivery" && (
-            <Btn
-              full
-              variant="secondary"
-              onClick={() => onAdvanceStatus({ ...order, status: "delivered" })}
-            >
-              Mark Delivered
-            </Btn>
-          )}
-          {["awaiting_payment", "processing", "ready"].includes(
-            order.status
-          ) && !(balanceDue(order)>0&&((order.received??0)>0||order.creditAllowed)) && (
-            <Btn
-              full
-              variant="danger"
-              onClick={() => {
-                if (window.confirm("Cancel this order?"))
-                  onAdvanceStatus({ ...order, status: "cancelled" });
-              }}
-            >
-              Cancel Order
-            </Btn>
-          )}
-        </div>
 
         {/* Order timeline */}
         <Card>

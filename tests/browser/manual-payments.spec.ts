@@ -35,6 +35,7 @@ test('a deposit stays outstanding, credit allows fulfilment, and final payment p
  await expect(page.getByText('Outstanding: ₦2,000',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Back',exact:true}).click();
  await expect(page.getByText('Partially paid',{exact:true}).first()).toBeVisible();
+ await page.getByRole('button',{name:'More order actions'}).click();await page.getByRole('button',{name:'Sell on credit',exact:true}).click();
  await page.getByLabel('Payment due date (optional)').fill('2020-01-01');await page.getByRole('button',{name:'Approve fulfilment on credit'}).click();
  await expect(page.getByText('Overdue: 2020-01-01')).toBeVisible();
  await page.getByRole('button',{name:'Mark Ready',exact:true}).click();await page.getByRole('button',{name:'Mark Picked Up',exact:true}).click();
@@ -45,4 +46,12 @@ test('a deposit stays outstanding, credit allows fulfilment, and final payment p
  await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page.getByText('Delivered',{exact:true}).first()).toBeVisible();
  await page.getByRole('link',{name:'Business receipt',exact:true}).click();await expect(page.getByText('Outstanding',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+});
+test('checkout notices distinguish server setup from a missing settlement account',async({page})=>{
+ await seed(page);
+ await page.route('**/api/paystack/order?*',route=>route.fulfill({json:{ready:false,unavailableReason:'server_setup',manualAvailable:true,checkout:null}}));await page.reload();
+ await expect(page.getByText('Online payments have not been enabled for this app. Contact Kanti support to enable Paystack.')).toBeVisible();
+ await expect(page.getByRole('link',{name:'Connect a Paystack settlement account →'})).toHaveCount(0);
+ await page.route('**/api/paystack/order?*',route=>route.fulfill({json:{ready:false,unavailableReason:'settlement_account',mode:'live',manualAvailable:true,checkout:null}}));await page.reload();
+ await expect(page.getByText('Your business has no Paystack settlement account connected for live payments.')).toBeVisible();await expect(page.getByRole('link',{name:'Connect a Paystack settlement account →'})).toBeVisible();
 });

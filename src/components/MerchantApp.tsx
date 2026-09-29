@@ -1,6 +1,6 @@
 "use client";
 import {fmt} from "./merchant/ui";
-import OrderCredit from "./merchant/OrderCredit";
+import OrderToolbar from "./merchant/OrderToolbar";
 import FeeSettings from '@/components/payments/FeeSettings';
 import ReceivingAccount from '@/components/payments/ReceivingAccount';
 import BankSetup from "@/components/payments/BankSetup";
@@ -80,10 +80,6 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
   }, [result]);
   const [draft, setDraft] = useOrderDraft(data.userId,data.business.id);
   const requestId = useRef<string | null>(draft.requestId ?? null);
-  const [shareLink, setShareLink] = useState<{
-    orderId: string;
-    url: string;
-  } | null>(null);
   const go = (view: string, id?: string, replace = false) => {
     setResult(null);
     const shouldReplace=replace || view.startsWith("new-order-") || ["order-edit","order-request-payment","order-arrange-delivery","receipt"].includes(view);
@@ -109,12 +105,6 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
       const response = await mutate(kind, input);
       setResult(response);
       if (response.ok) {
-        if (kind === "share" && response.id) {
-          setShareLink({
-            orderId: data.order!.id,
-            url: `${window.location.origin}/o/${response.id}`
-          });
-        }
         if (kind === "order") {
           requestId.current = null;
           setDraft({ customer: null, items: [] });
@@ -304,12 +294,6 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
       return (
         <OrderDetailScreen
           order={order}
-          onBack={back}
-          onRequestPayment={() => go("order-request-payment", order.id)}
-          onArrangeDelivery={() => go("order-arrange-delivery", order.id)}
-          onAdvanceStatus={(o) =>
-            void run("status", { id: o.id, status: o.status })
-          }
         />
       );
     if (view === "order-arrange-delivery" && order)
@@ -443,6 +427,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
             <span className="sr-only">Opening page…</span>
           </div>
         )}
+        {order && view === "order-detail" && <OrderToolbar key={order.id} order={order} manager={data.role!=="staff"} busy={busy||navigating} onBack={back} onPayment={()=>go("order-request-payment",order.id)} onDelivery={()=>go("order-arrange-delivery",order.id)} onStatus={status=>void run("status",{id:order.id,status})}/>}
         {busy && (
           <div
             role="status"
@@ -468,60 +453,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
           {content()}
         </fieldset>
         <Pagination data={data} />
-        {order && view === "order-detail" && (
-          <div className="px-4 pt-4 space-y-4">
-            {data.role !== "staff" && <OrderCredit key={`${order.id}-${order.revision}`} order={order}/>}
-            {data.role !== "staff" && order.status === "awaiting_payment" && ["unpaid","failed"].includes(order.paymentStatus) && <Link replace className="block text-primary font-semibold" href={merchantUrl("order-edit",{id:order.id})}>Edit order →</Link>}
-            <Link
-              className="text-primary text-sm"
-              replace href={merchantUrl("receipt", { id: order.id })}
-            >
-              Business receipt
-            </Link>
-            <div className="mt-4">
-              <Btn
-                full
-                variant="secondary"
-                onClick={() => void run("share", { id: order.id })}
-              >
-                Create customer status link
-              </Btn>
-              {shareLink?.orderId === order.id && (
-                <div className="mt-3 space-y-3">
-                  <p className="text-xs text-ink-secondary">
-                    Anyone with this link can see the items and status for 30
-                    days. Customer contact details stay private.
-                  </p>
-                  <input
-                    readOnly
-                    aria-label="Customer status link"
-                    value={shareLink.url}
-                    className="w-full border border-border bg-surface rounded-xl p-3 text-xs"
-                  />
-                  <Btn
-                    small
-                    variant="ghost"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(shareLink.url);
-                        setResult({ ok: true });
-                      } catch {
-                        setResult({
-                          ok: false,
-                          error:
-                            "Couldn’t copy. Select the link above and copy it manually."
-                        });
-                      }
-                    }}
-                  >
-                    Copy link
-                  </Btn>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-        {order && view === "order-detail" && <section className="p-4"><h2 className="font-semibold mb-3">Order activity</h2><AuditList events={data.audit}/></section>}
+        {order && view === "order-detail" && <section className="p-4"><h2 id="order-activity" tabIndex={-1} className="font-semibold mb-3">Order activity</h2><AuditList events={data.audit}/></section>}
         {(
           <BottomNav
             active={view === "home" ? "home" : view.includes("order") || view === "receipt" ? "orders" : view.includes("customer") ? "customers" : "more"}

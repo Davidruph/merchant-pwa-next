@@ -7,7 +7,7 @@ The migration backfills received amounts from existing real, paid payment record
 ## Merchant workflow
 
 - Create an order as usual. In Request Payment, enter the amount actually received by cash or direct transfer. The field defaults to the full outstanding amount, preserving the existing full-payment flow.
-- A deposit leaves the order awaiting payment. An owner/admin can choose **Approve fulfilment on credit** on the order detail screen, optionally setting a due date. Preparation, pickup and delivery use the existing controls.
+- A deposit leaves the order awaiting payment. An owner/admin can open **More → Sell on credit** in the order toolbar and choose **Approve fulfilment on credit**, optionally setting a due date. Preparation, pickup and delivery use the existing controls.
 - Record subsequent payments from the same order, including after delivery. Final payment clears the balance without resetting fulfilment.
 - Customers → **Owing money** or **Overdue** lists customers with balances across all their non-cancelled, real orders. Each customer shows their outstanding and overdue amounts. Orders has matching filters. Due dates use the Lagos calendar; a payment becomes overdue the day after its due date.
 - Order details show each payment’s amount, method, confirmation date and recorder. Receipts and customer links show amounts received and outstanding. Analytics counts each receipt on the date received and subtracts deposits from uncollected order value.

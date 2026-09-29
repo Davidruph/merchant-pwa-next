@@ -18,7 +18,7 @@ test('customer → image-only order → edit → receipt; navigation survives re
  await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);
  await expect(page.getByAltText('Order item photograph')).toBeVisible();
  await page.screenshot({path:test.info().outputPath('order-details.png'),fullPage:true});
- await page.getByRole('link',{name:'Edit order →'}).click();await page.getByLabel('Item name',{exact:false}).first().fill('Blue bag');await page.getByLabel('Quantity',{exact:true}).first().fill('2');await page.getByRole('button',{name:'Remove item 2',exact:true}).click();
+ await page.getByRole('link',{name:'Edit order'}).click();await page.getByLabel('Item name',{exact:false}).first().fill('Blue bag');await page.getByLabel('Quantity',{exact:true}).first().fill('2');await page.getByRole('button',{name:'Remove item 2',exact:true}).click();
  await page.getByRole('button',{name:'Save changes'}).click();await expect(page.getByText('Blue bag',{exact:true})).toBeVisible();
  await page.getByRole('link',{name:'Business receipt',exact:true}).click();await expect(page.getByRole('button',{name:'Download receipt'})).toBeVisible();await expect(page.getByRole('button',{name:'Share receipt',exact:true})).toHaveCount(0);
  const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Download receipt'}).click();expect((await downloadPromise).suggestedFilename()).toContain('receipt.png');

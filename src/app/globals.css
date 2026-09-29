@@ -349,3 +349,13 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 .mini-bars span:last-child { opacity: 1; }
 @media (max-width: 1023px) { .product-row { gap: 35px; }.product-stage { padding: 24px; }.product-window { padding: 22px; }.business-tools-grid { gap: 18px; }.business-mini { padding: 18px; }.mini-totals dd { font-size: 18px; } }
 @media (max-width: 767px) { .product-row { grid-template-columns: 1fr; gap: 26px; }.product-row-reverse .product-copy, .product-row-reverse .product-stage { grid-column: auto; grid-row: auto; }.product-stage { padding: 20px; border-radius: 20px; }.product-window { padding: 20px; }.product-explanation { min-height: 0; }.fulfilment-section { padding-block: 65px; }.business-tools-grid { grid-template-columns: 1fr; gap: 36px; }.business-mini { height: 215px; padding: 24px; }.product-facts > div { gap: 14px; }.product-switch button { padding-inline: 12px; font-size: 12px; }.receipt-stage .product-window { min-height: 395px; } }
+
+/* Order shortcuts stay reachable above long item lists on small screens. */
+.order-toolbar { max-width: 680px; margin-inline: auto; }
+.order-toolbar-action { display: flex; min-width: 0; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--color-primary); }
+.order-toolbar-action:hover { background: var(--color-primary-soft); }
+.order-toolbar-action:disabled, .order-toolbar-action[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.order-toolbar-action:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.order-actions-dialog { width: min(100%, 480px); max-width: 100%; max-height: 85dvh; margin: auto auto 0; padding: 0 0 env(safe-area-inset-bottom); border: 1px solid var(--color-border); border-radius: 24px 24px 0 0; background: var(--color-surface); color: var(--color-ink); overflow-y: auto; overscroll-behavior: contain; }
+.order-actions-dialog::backdrop { background: rgb(0 0 0 / .45); }
+@media (min-width: 768px) { .order-actions-dialog { margin: auto; border-radius: 24px; } }
