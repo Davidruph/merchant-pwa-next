@@ -48,7 +48,7 @@ export default function ProductTour() {
           <p className="landing-eyebrow">02 / COMPLETE THE ORDER</p>
           <h2 id="fulfilment-title">Pack it. Send it.<br/>Keep the receipt.</h2>
           <p>Update the order as you prepare it, hand it to your rider or complete a pickup. Your customer can check its status through the order link.</p>
-          <ul className="product-benefits"><li>Keep rider details with the delivery.</li><li>Download an itemised receipt as an image or PDF.</li><li>Find the order again in your customer’s history.</li></ul>
+          <ul className="product-benefits"><li>Keep rider details with the delivery.</li><li>Download a receipt with payments received and the balance left.</li><li>Find the order again in your customer’s history.</li></ul>
           <p className="product-small">You arrange delivery and update its status in Kanti.</p>
         </div>
         <div className="product-stage receipt-stage">
@@ -76,8 +76,8 @@ export default function ProductTour() {
       <div className="section-heading"><div><p className="landing-eyebrow">03 / RUN THE REST OF YOUR BUSINESS</p><h2 id="business-tools-title">More than the next order.</h2></div><p>Keep your customers, team and business records connected as orders come in.</p></div>
       <div className="business-tools-grid">
         <article className="business-tool">
-          <div className="business-mini customer-mini"><span className="product-window-top">SAMPLE CUSTOMER</span><div className="customer-example"><span aria-hidden="true">AO</span><div><strong>Ada Okafor</strong><p>3 orders · Returning customer</p></div></div><div className="mini-order"><span>2 linen shirts</span><strong>₦30,000</strong></div></div>
-          <h3>Remember your customers.</h3><p>Save contact details and past orders. Start their next order from their profile.</p>
+          <div className="business-mini customer-mini"><span className="product-window-top">SAMPLE CUSTOMER</span><div className="customer-example"><span aria-hidden="true">AO</span><div><strong>Ada Okafor</strong><p>3 orders · Returning customer</p></div></div><div className="mini-order"><span>2 linen shirts</span><strong>₦30,000</strong></div><p className="customer-balance-note">₦20,000 still owed · View customer balance ↗</p></div>
+          <h3>Remember your customers.</h3><p>Save contact details, past orders and outstanding balances. Start their next order from their profile.</p>
         </article>
         <article className="business-tool">
           <div className="business-mini"><span className="product-window-top">SAMPLE TEAM ACTIVITY</span><ul className="mini-activity"><li><span aria-hidden="true">✓</span><div><strong>Tola recorded a payment</strong><p>Order #1024 · Admin</p></div></li><li><span aria-hidden="true">↗</span><div><strong>Emeka updated delivery</strong><p>Order #1024 · Staff</p></div></li></ul></div>
@@ -85,7 +85,7 @@ export default function ProductTour() {
         </article>
         <article className="business-tool">
           <div className="business-mini"><span className="product-window-top">SAMPLE WEEK</span><dl className="mini-totals"><div><dt>Collected</dt><dd>₦180,000</dd></div><div><dt>Expenses</dt><dd>₦45,000</dd></div></dl><div className="mini-bars" aria-hidden="true">{[30,55,40,75,60,90,70].map((height,index)=><span key={index} style={{height:`${height}%`}}/>)}</div></div>
-          <h3>See sales and spending.</h3><p>Record expenses and review sales trends, popular products and unpaid orders.</p>
+          <h3>See sales and spending.</h3><p>Record expenses and review sales trends, popular products and payments received—even when an order is paid in parts.</p>
         </article>
       </div>
     </section>

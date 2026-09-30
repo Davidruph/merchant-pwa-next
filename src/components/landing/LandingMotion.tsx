@@ -15,7 +15,7 @@ export default function LandingMotion({children}:{children:ReactNode}){
     animations.add(animation);animation.onfinish=()=>animations.delete(animation);
    });
   },{threshold:0.12});
-  root.current.querySelectorAll('.section-heading, .origin-card, .feature-card, .workflow-steps li, .device-art, .product-copy, .product-stage, .business-tool, .landing-cta').forEach(element=>observer.observe(element));
+  root.current.querySelectorAll('.section-heading, .origin-card, .feature-card, .workflow-steps li, .device-art, .product-copy, .product-stage, .business-tool, .money-story-copy, .balance-stage, .money-capability, .landing-cta').forEach(element=>observer.observe(element));
   const stopMotion=()=>{if(preference.matches){animations.forEach(animation=>animation.cancel());animations.clear();}};
   preference.addEventListener('change',stopMotion);
   return()=>{observer.disconnect();animations.forEach(animation=>animation.cancel());preference.removeEventListener('change',stopMotion);};

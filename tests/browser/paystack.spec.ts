@@ -14,11 +14,19 @@ test('merchant verifies bank name before confirming settlement account',async({p
  await page.goto('/settings/business');await expect(page.getByLabel('Business account number (optional)')).toHaveCount(0);await page.getByRole('combobox',{name:'Settlement bank'}).click();await page.getByRole('option',{name:'Test Bank',exact:true}).click();
  await page.getByLabel('Settlement account number').fill('0012345678');await page.getByRole('button',{name:'Verify account name'}).click();
  await expect(page.getByText('TEST MERCHANT',{exact:true})).toBeVisible();expect(submitted[0].confirm_name).toBeUndefined();
+ await page.clock.install();
  await page.getByRole('button',{name:'Confirm settlement account'}).click();await expect(page.getByText('Payments configured for TEST MERCHANT.')).toBeVisible();expect(submitted[1].confirm_name).toBe('TEST MERCHANT');
+ const toast=page.locator('[aria-label=Notifications]').getByRole('status');await expect(toast).toContainText('Payments configured');
+ await toast.hover();await page.clock.fastForward(10_000);await expect(toast).toBeVisible();
+ await page.mouse.move(0,0);await page.clock.fastForward(8_100);await expect(toast).toHaveCount(0);
 });
 test('customer checkout requests email and handles provider errors without marking paid',async({page})=>{
  await page.route('**/api/paystack/checkout',async route=>{expect(route.request().postDataJSON().email).toBe('buyer@example.com');expect(route.request().postDataJSON().quote.accepted).toBe(true);return route.fulfill({status:400,json:{error:'Checkout unavailable. Please retry.'}});});
  await page.goto('/harness/checkout');await expect(page.getByText(/Test checkout/)).toBeVisible();await page.getByLabel('Email for your payment receipt').fill('buyer@example.com');await expect(page.getByRole('button',{name:'Open test checkout'})).toBeDisabled();await page.getByRole('checkbox',{name:/I agree to pay/}).check();await page.getByRole('button',{name:'Open test checkout'}).click();await expect(page.getByText('Checkout unavailable. Please retry.')).toBeVisible();await expect(page.getByRole('button',{name:'Open test checkout'})).toBeEnabled();
+ const toast=page.locator('[aria-label=Notifications]').getByRole('alert');await expect(toast).toBeVisible();
+ const bounds=await toast.boundingBox();expect(bounds!.y).toBeLessThan(100);
+ await toast.getByRole('button',{name:'Dismiss error'}).click();await expect(toast).toHaveCount(0);
+ await page.getByRole('button',{name:'Open test checkout'}).click();await expect(toast).toContainText('Checkout unavailable. Please retry.');
 });
 test('return page waits for verified success and supports retry',async({page})=>{
  let calls=0;await page.route('**/api/paystack/verify',route=>route.fulfill({json:{paid:++calls>1}}));await page.goto('/harness/return');await expect(page.getByText(/Payment has not been confirmed yet/)).toBeVisible();await page.getByRole('button',{name:'Check payment again'}).click();await expect(page.getByText('Payment confirmed. Your merchant can now prepare your order.')).toBeVisible();
