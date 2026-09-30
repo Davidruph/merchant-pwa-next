@@ -24,5 +24,5 @@ export async function POST(request:Request){
   const gate=await db.rpc('platform_admin_status');if(gate.error||!gate.data?.allowed||!gate.data.mfa)return json({error:'Admin access expired.'},403);
   const saved=await paymentAdmin().rpc('save_platform_payment_check',{actor:user.id,tx_reference:reference,observation});if(saved.error)throw new Error('Could not save the reconciliation observation.');
   return json({ok:true});
- }catch{return json({error:'Provider check failed. No payment status was changed. Check Paystack directly or retry later.'},503);}
+ }catch{return json({error:'Provider check failed. No payment status was changed. Check Payment provider directly or retry later.'},503);}
 }

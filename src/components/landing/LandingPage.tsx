@@ -13,7 +13,7 @@ const features = [
 const questions = [
   ['Who is Kanti for?', 'Nigerian small businesses selling clothing, food, beauty products and more—especially sellers taking orders through chats.'],
   ['Does Kanti import my WhatsApp or Instagram orders?', 'No. You add orders yourself, then share the order link with your customer. Keep chatting on WhatsApp or Instagram.'],
-  ['How do payments work?', 'Record direct transfers or cash after confirming you received the money, with no Kanti transaction fee. Optional Paystack checkout confirms payment automatically and has processing fees plus a ₦50 Kanti fee.'],
+  ['How do payments work?', 'Record direct transfers or cash after confirming you received the money, with no Kanti transaction fee. Optional online checkout confirms payment automatically and has processing fees plus a ₦50 Kanti fee.'],
   ['Does Kanti arrange deliveries?', 'You arrange your own rider or customer pickup. Kanti keeps delivery details and the order status together; it does not book couriers or track live rider locations.'],
   ['Do I need to download an app?', 'No. Use Kanti in your browser on a phone or laptop. You can also add it to your home screen. You need an internet connection.'],
 ];

@@ -5,7 +5,7 @@ import { useState } from 'react';
 const paymentMethods = [
   { name: 'Bank transfer', title: 'Paid into your account.', description: 'Add your receiving account to the order link. After checking your bank, you or an admin record the payment in Kanti.', label: 'Confirmation', value: 'You confirm funds received', fee: 'No Kanti transaction fee. Bank charges may apply.' },
   { name: 'Cash', title: 'Cash counts too.', description: 'Collect the cash, then record it against the order. Your receipt and sales records update together.', label: 'Confirmation', value: 'You or an admin record the cash', fee: 'No Kanti transaction fee.' },
-  { name: 'Online checkout', title: 'A link they can pay through.', description: 'Set up your settlement account, then share a Paystack checkout link. Successful payments are confirmed automatically.', label: 'Confirmation', value: 'Confirmed through Paystack', fee: 'Paystack processing fees + ₦50 Kanti fee apply.' },
+  { name: 'Online checkout', title: 'A link they can pay through.', description: 'Set up your settlement account, then share an online checkout link. Successful payments are confirmed automatically.', label: 'Confirmation', value: 'Confirmed through our payment provider', fee: 'Payment provider processing fees + ₦50 Kanti fee apply.' },
 ];
 
 export default function ProductTour() {

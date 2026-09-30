@@ -36,7 +36,7 @@ export async function GET() {
         .maybeSingle()
     ]);
     if (saved.error)
-      throw new Error("Apply the Paystack database migration first.");
+      throw new Error("Online payments are temporarily unavailable. Please contact support.");
     return json({
       banks: banks.map(({ name, code }) => ({ name, code })),
       account: saved.data,
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
     });
     if (saved.error)
       throw new Error(
-        "Paystack created the account but Kanti could not save it. Contact support before retrying."
+        "Payment provider created the account but Kanti could not save it. Contact support before retrying."
       );
     return json({ ok: true, account_name: account.account_name });
   } catch (error) {

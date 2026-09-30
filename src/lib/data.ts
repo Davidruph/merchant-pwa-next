@@ -64,7 +64,7 @@ type RawOrder = {
   payment_due_on?: string;
   customer_payment_fee_kobo?:number;
   payment_method?: "cash"|"bank_transfer";
-  payment_requests?: {id:string;amount_kobo:number;provider:string;status:string;paid_at:string;recorded_by:string|null;note:string|null}[]|null;
+  payment_requests?: {id:string;amount_kobo:number;provider:string;status:string;paid_at:string|null;recorded_by:string|null;note:string|null}[]|null;
   revision:number; paid_at?:string;
   id: string;
   number: number;
@@ -99,7 +99,7 @@ function customer(c: RawCustomer): Customer {
   };
 }
 function order(o: RawOrder): Order {
-  const receipts=(o.payment_requests??[]).filter(p=>p.status==='paid').sort((a,b)=>a.paid_at.localeCompare(b.paid_at));
+  const receipts=(o.payment_requests??[]).filter(p=>p.status==='paid').sort((a,b)=>(a.paid_at??'').localeCompare(b.paid_at??''));
   const payment=receipts.at(-1);
   return {
     id: o.id,

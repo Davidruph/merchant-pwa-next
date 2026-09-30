@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     ({ cursor } = z.object({ cursor: z.string().uuid().nullable() }).strict().parse(JSON.parse(await readBody(request))));
   } catch { return json({ error: 'Invalid account cursor.' }, 400); }
-  if (!paymentConfigured()) return json({ error: 'Paystack checks are not configured for this environment.' }, 503);
+  if (!paymentConfigured()) return json({ error: 'Payment provider checks are not configured for this environment.' }, 503);
   try { await enforcePaymentLimit(`admin-subaccounts:${user.id}`, 60); }
   catch { return json({ error: 'Checks are temporarily limited. Wait a minute, then refresh.' }, 429); }
   try {

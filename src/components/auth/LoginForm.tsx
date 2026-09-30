@@ -123,8 +123,7 @@ export default function LoginForm({
       </div>
       {!enabled && (
         <Message>
-          Finish Supabase setup to sign in: add the two keys from .env.example
-          to .env.local, then restart the app.
+          Sign-in is temporarily unavailable. Please try again later or contact Kanti support.
         </Message>
       )}
       <form

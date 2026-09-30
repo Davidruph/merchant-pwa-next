@@ -23,6 +23,11 @@ test('customer → image-only order → edit → receipt; navigation survives re
  await page.getByRole('link',{name:'Business receipt',exact:true}).click();await expect(page.getByRole('button',{name:'Download receipt'})).toBeVisible();await expect(page.getByRole('button',{name:'Share receipt',exact:true})).toHaveCount(0);
  const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Download receipt'}).click();expect((await downloadPromise).suggestedFilename()).toContain('receipt.png');
  await page.evaluate(()=>{window.print=()=>{sessionStorage.setItem('receipt-printed','yes');};});await page.getByRole('button',{name:'Print / save PDF'}).click();await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('receipt-printed'))).toBe('yes');
+ // A missing photo and a legacy payment without a date must not prevent export.
+ await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('test-business')!);data.orders[0].receipts=[{id:'legacy-payment',provider:'paystack',amount_kobo:300000,paid_at:null,recorded_by:null,note:null}];localStorage.setItem('test-business',JSON.stringify(data));});
+ await page.route('**/api/item-images?*',route=>route.fulfill({status:404,body:'Unavailable'}));
+ await page.reload();await expect(page.getByText('Method: Online payment',{exact:true})).toBeVisible();await expect(page.locator('.receipt-paper')).toContainText('Date unavailable');await expect(page.locator('.receipt-paper')).not.toContainText(/paystack|supabase/i);
+ const fallbackDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Download receipt'}).click();expect((await fallbackDownload).suggestedFilename()).toContain('receipt.png');
  await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page).toHaveURL(/\/orders$/);
  await expect(page.getByRole('link',{name:'Customers',exact:true})).toBeVisible();expect(errors).toEqual([]);
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);expect(overflow).toBe(false);

@@ -34,7 +34,7 @@ export default function AnalyticsScreen({data}: {data:MerchantData}) {
   return <div className="space-y-5">
     <nav aria-label="Analytics period" className="grid grid-cols-3 gap-2">{[7,30,90].map(days=><Link key={days} href={merchantUrl('analytics',{days})} aria-current={analytics.days===days?'page':undefined} className={`text-center py-2.5 text-sm font-medium border rounded-xl ${analytics.days===days?'bg-primary text-white border-primary':'bg-surface border-border'}`}>{days} days</Link>)}</nav>
     <p className="text-xs text-ink-secondary">{analytics.from} – {analytics.to} · {analytics.timezone}. Includes today.</p>
-    <Message>Revenue includes verified live Paystack payments and cash/direct transfers confirmed by your team. Test collections in this period: {fmt(s.simulated_payments)}.</Message>
+    <Message>Revenue includes verified live online payments and cash/direct transfers confirmed by your team. Test collections in this period: {fmt(s.simulated_payments)}.</Message>
     {!hasActivity && <EmptyState title="Your business story starts here" description="Create orders and record expenses to see patterns and compare periods." href={merchantUrl('new-order-customer')} action="Create an order"/>}
     <div className="grid grid-cols-2 xl:grid-cols-3 gap-3">
       <Metric label="Revenue collected" value={fmt(s.revenue)} detail={comparison(s.revenue,p.revenue)}/>

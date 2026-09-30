@@ -29,7 +29,7 @@ export interface Order {
   received?: number;
   creditAllowed?: boolean;
   dueOn?: string;
-  receipts?: {id:string;amount_kobo:number;provider:string;paid_at:string;recorded_by:string|null;note:string|null}[];
+  receipts?: {id:string;amount_kobo:number;provider:string;paid_at:string|null;recorded_by:string|null;note:string|null}[];
   customerPaymentFee?:number;
   paymentMethod?: "cash"|"bank_transfer";
   revision: number;

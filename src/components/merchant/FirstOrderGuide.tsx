@@ -8,8 +8,8 @@ export default function FirstOrderGuide({ role, onNewOrder }: { role: string; on
   const steps = [
     {
       title: 'Set up your business and payment details',
-      body: 'Check your business name, phone number and what you sell in Business Settings. For direct transfers, add a receiving bank name, account name and account number. For online checkout, complete the Paystack setup there too. You can also collect cash.',
-      note: role === 'owner' ? 'As the owner, you can manage the receiving account, Paystack setup and who pays payment fees.' : 'Ask your business owner to set up the receiving account and Paystack. Only owners can manage payment accounts.',
+      body: 'Check your business name, phone number and what you sell in Business Settings. For direct transfers, add a receiving bank name, account name and account number. For online checkout, complete online payment setup there too. You can also collect cash.',
+      note: role === 'owner' ? 'As the owner, you can manage the receiving account, online payment setup and who pays payment fees.' : 'Ask your business owner to set up the receiving account and online payments. Only owners can manage payment accounts.',
     },
     {
       title: 'Add your customer and their items',
@@ -24,7 +24,7 @@ export default function FirstOrderGuide({ role, onNewOrder }: { role: string; on
     {
       title: 'Collect and confirm payment',
       body: 'Open the order and select Request Payment, then Create customer payment link. Copy the link or use Send via WhatsApp. Customers can see the available payment options on their order page.',
-      note: 'For cash or direct transfer, an owner or admin must check that the full amount arrived and select Confirm payment received. Paystack payments are verified by the app; use Check payment status if needed. Test payments do not collect real money.',
+      note: 'For cash or direct transfer, an owner or admin must check that the full amount arrived and select Confirm payment received. Online payments are verified by the app; use Check payment status if needed. Test payments do not collect real money.',
     },
     {
       title: 'Prepare the order and complete the handover',

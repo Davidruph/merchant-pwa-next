@@ -50,8 +50,8 @@ test('a deposit stays outstanding, credit allows fulfilment, and final payment p
 test('checkout notices distinguish server setup from a missing settlement account',async({page})=>{
  await seed(page);
  await page.route('**/api/paystack/order?*',route=>route.fulfill({json:{ready:false,unavailableReason:'server_setup',manualAvailable:true,checkout:null}}));await page.reload();await page.getByRole('button',{name:'Send payment link',exact:true}).click();await page.getByText('Accept payment online',{exact:true}).click();
- await expect(page.getByText('Online payments have not been enabled for this app. Contact Kanti support to enable Paystack.')).toBeVisible();
- await expect(page.getByRole('link',{name:'Connect a Paystack settlement account →'})).toHaveCount(0);
+ await expect(page.getByText('Online payments have not been enabled for this app. Contact Kanti support to enable online payments.')).toBeVisible();
+ await expect(page.getByRole('link',{name:'Connect an online payment settlement account →'})).toHaveCount(0);
  await page.route('**/api/paystack/order?*',route=>route.fulfill({json:{ready:false,unavailableReason:'settlement_account',mode:'live',manualAvailable:true,checkout:null}}));await page.reload();await page.getByRole('button',{name:'Send payment link',exact:true}).click();await page.getByText('Accept payment online',{exact:true}).click();
- await expect(page.getByText('Your business has no Paystack settlement account connected for live payments.')).toBeVisible();await expect(page.getByRole('link',{name:'Connect a Paystack settlement account →'})).toBeVisible();
+ await expect(page.getByText('Your business has no online payment settlement account connected for live payments.')).toBeVisible();await expect(page.getByRole('link',{name:'Connect an online payment settlement account →'})).toBeVisible();
 });

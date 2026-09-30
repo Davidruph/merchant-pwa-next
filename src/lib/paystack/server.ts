@@ -22,7 +22,7 @@ export function appOrigin(){
 }
 export async function paystack<T>(path:string,body?:unknown):Promise<T>{
  const response=await fetch(`https://api.paystack.co${path}`,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${paystackSecret()}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',signal:AbortSignal.timeout(15000)});
- const result=await response.json();if(!response.ok||result.status!==true)throw new Error('Paystack could not complete this request. Please retry or contact the merchant.');return result.data as T;
+ const result=await response.json();if(!response.ok||result.status!==true)throw new Error('Payment provider could not complete this request. Please retry or contact the merchant.');return result.data as T;
 }
 export async function verifyPayment(reference:string,limited=false){
  if(!/^kanti-[0-9a-f-]{36}$/.test(reference))throw new Error('Invalid payment reference.');

@@ -14,7 +14,7 @@ export async function GET(request:Request){
  const admin=paymentAdmin();const [account,checkout]=await Promise.all([
  admin.from('paystack_accounts').select('business_id').eq('business_id',businessId).eq('mode',paymentMode()).maybeSingle(),
  admin.from('paystack_checkouts').select('reference,status,mode,amount_kobo,kanti_fee_kobo,provider_fee_kobo,fee_policy,customer_fee_kobo').eq('business_id',businessId).eq('order_id',id!).maybeSingle()]);
- if(account.error||checkout.error)throw new Error('Apply the Paystack migration before using payments.');
+ if(account.error||checkout.error)throw new Error('Online payments are temporarily unavailable. Please contact support.');
  return json({...common,ready:!!account.data,unavailableReason:account.data?null:'settlement_account',mode:paymentMode(),checkout:checkout.data});
  }catch(error){return json({error:error instanceof Error?error.message:'Payment details unavailable.'},503);}
 }

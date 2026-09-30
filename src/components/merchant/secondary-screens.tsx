@@ -49,7 +49,7 @@ export function PaymentsScreen({ data }: { data: MerchantData }) {
   return (
     <div className="space-y-4">
       <Message>
-        Recorded cash and direct transfers count toward revenue. Paystack test payments are excluded.
+        Recorded cash and direct transfers count toward revenue. Online test payments are excluded.
       </Message>
       {data.payments.length ? (
         data.payments.map((p) => (
@@ -64,7 +64,7 @@ export function PaymentsScreen({ data }: { data: MerchantData }) {
                 <p className="text-sm capitalize">{p.status}</p>
               </div>
               <p className="text-xs text-ink-secondary mt-2">
-                {p.provider==='cash'?'Cash':p.provider==='bank_transfer'?'Direct bank transfer':p.provider==='paystack'?'Paystack':p.provider==='paystack_test'?'Paystack test':'Historical test record'} · {timeAgo(p.created_at)}
+                {p.provider==='cash'?'Cash':p.provider==='bank_transfer'?'Direct bank transfer':p.provider==='paystack'?'Online payment':p.provider==='paystack_test'?'Online test payment':'Historical test record'} · {timeAgo(p.created_at)}
               </p>
             </Card>
           </Link>

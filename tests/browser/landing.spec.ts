@@ -69,7 +69,7 @@ test('daily workflow explains payment choices and shows the receipt',async({page
  await expect(payments.getByText('You confirm funds received',{exact:true})).toBeVisible();
  await payments.getByRole('button',{name:'Online checkout',exact:true}).click();
  await expect(payments.getByRole('button',{name:'Online checkout',exact:true})).toHaveAttribute('aria-pressed','true');
- await expect(payments.getByText('Confirmed through Paystack',{exact:true})).toBeVisible();
+ await expect(payments.getByText('Confirmed through our payment provider',{exact:true})).toBeVisible();
  await payments.getByRole('button',{name:'Cash',exact:true}).focus();
  await page.keyboard.press('Enter');
  await expect(payments.getByText('You or an admin record the cash',{exact:true})).toBeVisible();
