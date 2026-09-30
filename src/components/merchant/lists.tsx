@@ -180,10 +180,10 @@ export function HomeScreen({ data }: { data: MerchantData }) {
       </header>
       <DebtQuickActions manager={data.role!=="staff"}/>
       {data.debtSummary&&<Link className="block rounded-2xl border border-border bg-surface p-4" href={merchantUrl("debts")}><p className="text-sm text-ink-secondary">Money customers owe you</p><p className="text-2xl font-bold mt-1">{fmt(data.debtSummary.outstanding)}</p><p className="text-sm text-primary mt-2">{data.debtSummary.customers} customers · View money owed →</p></Link>}
-      <Link href={merchantUrl("guide")} className="block rounded-2xl border border-primary/20 bg-primary-soft p-5">
+      {data.orders.length === 0 && <Link href={merchantUrl("guide")} className="block rounded-2xl border border-primary/20 bg-primary-soft p-5">
         <p className="font-semibold text-primary">Your first order, step by step →</p>
         <p className="mt-1 text-sm text-ink-secondary">Get set up, collect payment and complete your first delivery or pickup.</p>
-      </Link>
+      </Link>}
       <Card className="!bg-primary !text-white !p-5 !border-0">
         <p className="text-sm opacity-85">Today’s revenue</p>
         <p className="text-3xl font-bold tabular my-2">

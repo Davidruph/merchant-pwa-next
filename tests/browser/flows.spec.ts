@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('customer → image-only order → edit → receipt; navigation survives refresh',async({page})=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.goto('/dashboard');await expect(page.getByText('Your first order, step by step →',{exact:true})).toBeVisible();
  await page.goto('/customers');
  await page.getByLabel('Customer name',{exact:true}).fill('Ada Customer');await page.getByLabel('WhatsApp phone',{exact:true}).fill('+2348012345678');await page.getByRole('button',{name:'Add customer',exact:true}).click();
  await page.getByRole('link').filter({hasText:'Ada Customer'}).first().click();
@@ -31,6 +32,9 @@ test('customer → image-only order → edit → receipt; navigation survives re
  await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page).toHaveURL(/\/orders$/);
  await expect(page.getByRole('link',{name:'Customers',exact:true})).toBeVisible();expect(errors).toEqual([]);
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);expect(overflow).toBe(false);
+ // Existing orders still hide onboarding when today's order count is zero.
+ await page.goto('/dashboard');await expect(page.getByText('Your first order, step by step →',{exact:true})).toHaveCount(0);
+ await page.reload();await expect(page.getByText('Your first order, step by step →',{exact:true})).toHaveCount(0);
 });
 test('named invitation dropdown is anchored and uses readable options',async({page})=>{
  await page.goto('/settings/team');await page.getByLabel('Teammate name').fill('Sarah');await page.getByLabel('Email address').fill('sarah@example.com');

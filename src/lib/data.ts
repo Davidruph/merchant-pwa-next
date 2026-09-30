@@ -149,14 +149,14 @@ export async function loadMerchant(
   const page = pageNumber(params.page);
   const start = (page - 1) * PAGE_SIZE;
   const query =
-    typeof params.q === "string"
+    view !== "home" && typeof params.q === "string"
       ? params.q
           .slice(0, 100)
           .replace(/[%_\\,().]/g, "")
           .trim()
       : "";
   const status =
-    typeof params.status === "string" && statuses.has(params.status)
+    view !== "home" && typeof params.status === "string" && statuses.has(params.status)
       ? params.status
       : "all";
   const id =
