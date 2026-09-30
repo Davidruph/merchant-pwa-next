@@ -82,7 +82,7 @@ export default function OrderToolbar({order,manager,busy,onBack,onPayment,onDeli
      {sharing&&<p role="status">Preparing link…</p>}
      {url&&<><input className="w-full border border-border bg-canvas rounded-xl p-3 text-sm" readOnly aria-label="Customer status link" value={url}/><Btn full onClick={async()=>{try{await navigator.clipboard.writeText(url);setNotice('Link copied.');}catch{setNotice('Select the link above and copy it manually.');}}}>Copy link</Btn></>}
      {error&&<><Message error>{error}</Message><Btn full onClick={()=>void share()}>Try again</Btn></>}
-     {notice&&<Message>{notice}</Message>}
+     {notice&&<Message autoDismiss>{notice}</Message>}
     </>}
     {panel!=='menu'&&<Btn full variant="ghost" onClick={()=>setPanel('menu')}>All order actions</Btn>}
    </div>

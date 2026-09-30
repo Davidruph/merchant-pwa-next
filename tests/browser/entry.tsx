@@ -1,3 +1,4 @@
+import {ToastProvider} from "../../src/components/ui/ToastProvider";
 import SubaccountVerification from '../../src/components/admin/SubaccountVerification';
 import SupportView from '../../src/components/support/SupportView';
 import {supportData,supportInbox} from './support-actions';
@@ -23,4 +24,4 @@ function App(){useSyncExternalStore(subscribe,()=>sessionStorage.getItem('test-s
  if(route.view==='debts')data.customers=data.customers.filter(c=>(data.status==='overdue'?(c.overdue??0):(c.outstanding??0))>0&&(!data.query||c.name.toLowerCase().startsWith(data.query.toLowerCase())||c.phone.startsWith(data.query)));
  if(route.view==='customer-debts')data.orders=data.orders.filter(o=>o.customer.id===route.id&&o.status!=='cancelled'&&!o.simulated&&o.paymentStatus!=='paid');
  return <><MerchantApp data={data}/><PwaSupport/><ThemeSupport/></>;}
-createRoot(document.getElementById('app')!).render(<App/>);
+createRoot(document.getElementById('app')!).render(<ToastProvider><App/></ToastProvider>);

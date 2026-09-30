@@ -25,9 +25,9 @@ export default function OrderPayment({order,mode,canConfirm=false,initialIntent=
  },[order.id,order.revision,order.paymentStatus]);
  return <section className="space-y-4">
   <div className="rounded-xl border border-border p-4"><p className="text-sm text-ink-secondary">Still owed on this {order.openingDebt?'debt':'order'}</p><p className="text-2xl font-bold mt-1">{fmt(balanceDue(order))}</p></div>
-  {notice&&<Message><p>{notice}</p><Link className="inline-block text-primary underline mt-2" href={merchantUrl("customer-debts",{id:order.customer.id})}>View customer balance →</Link></Message>}
+  {notice&&<Message autoDismiss><p>{notice}</p><Link className="inline-block text-primary underline mt-2" href={merchantUrl("customer-debts",{id:order.customer.id})}>View customer balance →</Link></Message>}
   {order.paymentStatus==='paid'&&<Message>{order.simulated?'Test payment completed.':order.paymentMethod?'Payment received and recorded by your team.':'Payment confirmed. Bank settlement follows the payment provider’s schedule.'}</Message>}
-  {order.status==='cancelled'&&<Message error>This order is cancelled.</Message>}
+  {order.status==='cancelled'&&<Message inline error>This order is cancelled.</Message>}
   {needsPayment&&<>
    <div role="group" aria-label="Payment actions" className="grid grid-cols-2 gap-2">{([['record','Record money received'],['link','Send payment link']] as const).map(([value,label])=><button key={value} aria-pressed={intent===value} onClick={()=>setIntent(value)} className={`min-h-14 rounded-xl border px-3 py-3 text-sm font-semibold ${intent===value?'border-primary bg-primary-soft text-primary':'border-border bg-surface'}`}>{label}</button>)}</div>
    {intent==='record'&&<>

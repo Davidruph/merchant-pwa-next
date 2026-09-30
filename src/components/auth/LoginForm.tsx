@@ -158,7 +158,7 @@ export default function LoginForm({
           />
         )}
         {error && <Message error>{error}</Message>}
-        {success && <Message>{success}</Message>}
+        {success && <Message autoDismiss>{success}</Message>}
         <button disabled={busy || !enabled} className={`${buttonClass} w-full`}>
           {busy
             ? "Please wait…"

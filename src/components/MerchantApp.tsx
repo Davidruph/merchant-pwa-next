@@ -73,13 +73,6 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [result, setResult] = useState<ActionResult | null>(null);
-  const feedback = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (result && !result.ok) {
-      feedback.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      feedback.current?.focus();
-    }
-  }, [result]);
   const [draft, setDraft] = useOrderDraft(data.userId,data.business.id);
   const requestId = useRef<string | null>(draft.requestId ?? null);
   const go = (view: string, id?: string, replace = false) => {
@@ -444,7 +437,7 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
           </div>
         )}
         {result && (
-          <div ref={feedback} tabIndex={-1} className="px-4 pt-3">
+          <div className="px-4 pt-3">
             <Message autoDismiss error={!result.ok}>
               {result.ok ? "Saved successfully." : result.error}
             </Message>

@@ -1,3 +1,4 @@
+import { ToastProvider } from "@/components/ui/ToastProvider";
 import type { Metadata, Viewport } from "next";
 import { siteOrigin, socialImage, siteTitle, siteDescription } from "@/lib/seo";
 import Script from "next/script";
@@ -78,7 +79,7 @@ export default function RootLayout({
           {themeScript}
         </Script>
 
-        {children}
+        <ToastProvider>{children}</ToastProvider>
 
         <PrivacyControls />
         <PwaSupport />
