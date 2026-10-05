@@ -1,0 +1,6 @@
+import type {Batch,DispatchOrder,Summary,RiderDelivery} from '../../src/lib/fulfilment/types';
+export const riderId='10000000-0000-4000-8000-000000000001';
+export const batch:Batch={id:'10000000-0000-4000-8000-000000000002',filename:'facebook-orders.csv',source:'facebook',status:'awaiting_review',stage:'validate',total_rows:80,processed_rows:80,successful_rows:0,failed_rows:1,warning_rows:79,error_message:null,headers:['customer_name','product'],mapping:{}};
+export const summary:Summary={statuses:[{status:'unassigned',count:80}],states:[{state:'Lagos',count:80}],riders:[{user_id:riderId,name:'Tunde Rider',workload:4,collected:100000,remitted:40000,adjustments:0}]};
+export const dispatch:DispatchOrder={id:'10000000-0000-4000-8000-000000000003',number:101,revision:1,status:'processing',collection_type:'cod',delivery_state:'Lagos',delivery_area:'Ikeja',address:'12 Main Street',total_kobo:100000,received_kobo:0,credit_allowed:true,customers:{name:'Ada Buyer'},fulfilments:[]};
+export const delivery:RiderDelivery={id:'10000000-0000-4000-8000-000000000004',version:2,delivery_status:'out_for_delivery',number:101,address:'12 Main Street, Ikeja',delivery_notes:'Call on arrival',collection_type:'cod',expected_kobo:100000,name:'Ada Buyer',phone:'+2348012345678',items:[{description:'Rice',quantity:2}]};

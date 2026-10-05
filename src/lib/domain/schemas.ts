@@ -23,7 +23,7 @@ const orderBaseSchema = z.object({
 export const statusSchema = z.object({ id: z.string().uuid(), status: z.enum(['ready', 'out_for_delivery', 'delivered', 'cancelled']), rider: z.string().trim().max(120).default(''), rider_phone: z.string().trim().max(25).default('') });
 export const expenseSchema = z.object({ request_id: z.string().uuid(), description: z.string().trim().min(2).max(240), amount_kobo: moneySchema.refine(v => v > 0, 'Enter an amount greater than zero.'), category: z.string().trim().min(1).max(80), spent_on: z.string().date() });
 export const preferencesSchema = z.object({ notifications: z.boolean(), payment_alerts: z.boolean(), order_updates: z.boolean(), timezone: z.enum(['Africa/Lagos', 'UTC']) });
-export const invitationSchema = z.object({ name, email: emailSchema, role: z.enum(['admin', 'staff']) });
+export const invitationSchema = z.object({ name, email: emailSchema, role: z.enum(['admin', 'staff', 'rider']) });
 export function toKobo(value: string) {
   if (!/^\d{1,8}(\.\d{1,2})?$/.test(value.trim())) throw new Error('Enter an amount with at most two decimal places.');
   const [whole, fraction = ''] = value.trim().split('.');

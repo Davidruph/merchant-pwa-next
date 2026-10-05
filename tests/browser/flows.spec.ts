@@ -38,8 +38,8 @@ test('customer → image-only order → edit → receipt; navigation survives re
 });
 test('named invitation dropdown is anchored and uses readable options',async({page})=>{
  await page.goto('/settings/team');await page.getByLabel('Teammate name').fill('Sarah');await page.getByLabel('Email address').fill('sarah@example.com');
- const select=page.getByRole('combobox',{name:/Role/});await select.click();const menu=page.getByRole('listbox');await expect(menu).toBeVisible();
- const field=await select.boundingBox();const popup=await menu.boundingBox();expect(popup!.y).toBeGreaterThanOrEqual(field!.y+field!.height-1);expect(Math.abs(popup!.x-field!.x)).toBeLessThan(2);
+ const select=page.getByRole('combobox',{name:/Role/});await select.click();const menu=page.getByRole('listbox');await expect(menu).toBeVisible();await expect(page.getByRole('option',{name:'Rider — assigned deliveries only'})).toBeVisible();
+ const field=await select.boundingBox();const popup=await menu.locator("..").boundingBox();expect(popup!.y).toBeGreaterThanOrEqual(field!.y+field!.height-1);expect(Math.abs(popup!.x-field!.x)).toBeLessThan(2);
  expect(await page.getByRole('option').first().evaluate(element=>parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
  await page.getByRole('option',{name:/Admin/}).click();await page.getByRole('button',{name:'Create invitation'}).click();await expect(page.getByText('Sarah',{exact:true})).toBeVisible();
 });

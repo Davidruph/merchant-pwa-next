@@ -1,7 +1,7 @@
 import {paymentConfigured,paymentMode} from '@/lib/paystack/server';
 import "server-only";
 import { z } from "zod";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireMerchant } from "./auth";
 import { PAGE_SIZE, pageNumber } from "./domain/schemas";
 import type {
@@ -142,6 +142,7 @@ export async function loadMerchant(
   params: Record<string, string | string[] | undefined>
 ): Promise<MerchantData> {
   const { db, user, member, businessId } = await requireMerchant();
+  if (member.role === "rider") redirect("/rider");
   const view =
     typeof params.view === "string" && views.has(params.view)
       ? params.view
@@ -364,6 +365,7 @@ export async function loadMerchant(
         result.count = response.count ?? 0;
       })()
     );
+  if (view === "notifications") jobs.push((async()=>{ const response=await db.from("notifications").select("id,message,created_at").eq("business_id",businessId).order("created_at",{ascending:false}).limit(30);check(response.error);result.notifications=response.data??[]; })());
   if (["notifications","order-detail","customer-detail"].includes(view)) jobs.push((async()=>{
     let request=db.from('audit_events').select('*',{count:'exact'}).eq('business_id',businessId).order('created_at',{ascending:false}).order('id');
     if (view==='order-detail') request=request.eq('order_id',id!);

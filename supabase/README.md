@@ -31,3 +31,7 @@ Run `npm test` from the repository root to execute the actual migrations in Post
 16. `202609230004_activity_pagination.sql`: 10-entry platform activity pages with a stable audit snapshot. Apply before deploying the updated admin pagination.
 
 17. Apply `migrations/202609230005_support.sql` to enable business support reports, conversations and the platform Support inbox. Requires the platform admin and activity pagination migrations first. See `docs/SUPPORT.md` for the workflow and access rules.
+
+Bulk fulfilment adds a private import bucket, durable worker queue and member-linked rider/remittance records in `202610040001_bulk_fulfilment.sql`. Apply it before deploying the new app. See [fulfilment deployment and QA](../docs/fulfilment-implementation.md) for the separately scheduled worker and required configuration.
+
+For Supabase-managed scheduling, also apply `202610050001_import_worker_scheduling.sql` and follow [Import worker setup](../docs/IMPORT_WORKER_SETUP.md). The opt-in Cron registration is `ops/schedule-import-worker.sql`; it uses Vault and calls the protected Next.js endpoint every minute.

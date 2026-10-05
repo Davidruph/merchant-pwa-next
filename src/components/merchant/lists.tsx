@@ -360,7 +360,7 @@ export function MoreScreen({
         ["Team Members", "Roles & invitations", "settings-team"],
         ["Expenses", "Track business spending", "expenses"],
         ...(data.role !== "staff"
-          ? [["Analytics", "Trends, products & spending", "analytics"]]
+          ? [["Analytics", "Trends, products & spending", "analytics"], ["Fulfilment", "Imports, riders & remittances", "fulfilment"]]
           : []),
         ["Money owed", "Customer debts & repayments", "debts"],
         ["Payments", "Payment links & transactions", "payments"],

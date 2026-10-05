@@ -25,7 +25,7 @@ export const requireUser = cache(async () => {
 export const membership = cache(async () => {
   const { db, user } = await requireUser();
   const selected=(await cookies()).get('merchant-business')?.value;
-  const query=()=>db.from('business_members').select('business_id, role, businesses(*)').eq('user_id', user.id);
+  const query=()=>db.from('business_members').select('business_id, role, delivery_active, businesses(*)').eq('user_id', user.id);
   if(selected && /^[0-9a-f-]{36}$/i.test(selected)){const preferred=await query().eq('business_id',selected).maybeSingle();if(preferred.error)throw new Error('Unable to load your business.');if(preferred.data)return preferred.data;}
   const { data, error } = await query().order('created_at').limit(1).maybeSingle();
   if (error) throw new Error('Unable to load your business. Please try again.');

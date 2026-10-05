@@ -2,7 +2,7 @@
 import Link from './WorkspaceLink';
 import { merchantUrl } from '@/lib/navigation';
 export default function Sidebar({ view, business, manager, onNewOrder }: { view: string; business: string; manager: boolean; onNewOrder: () => void }) {
-  const links = [['home', 'Home', '⌂'], ['orders', 'Orders', '▤'], ['customers', 'Customers', '♧'], ['debts','Money owed','₦'], ['expenses', 'Expenses', '↗'], ...(manager ? [['analytics', 'Analytics', '▥']] : []), ['more', 'More & settings', '⋯']];
+  const links = [['home', 'Home', '⌂'], ['orders', 'Orders', '▤'], ['customers', 'Customers', '♧'], ['debts','Money owed','₦'], ['expenses', 'Expenses', '↗'], ...(manager ? [['analytics', 'Analytics', '▥'], ['fulfilment', 'Fulfilment', '↗']] : []), ['more', 'More & settings', '⋯']];
   return <aside className="hidden lg:flex sticky top-0 h-screen w-60 shrink-0 flex-col border-r border-border bg-surface px-5 py-8">
     <Link href="/dashboard" className="brand px-2"><span className="brand-symbol">k</span>Kanti.</Link>
     <p className="mt-10 px-3 text-xs uppercase tracking-wider text-ink-secondary">Your workspace</p>

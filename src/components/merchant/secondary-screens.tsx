@@ -149,6 +149,7 @@ export function TeamScreen({
                   value: "staff",
                   options: [
                     { value: "staff", label: "Staff — daily operations" },
+                    { value: "rider", label: "Rider — assigned deliveries only" },
                     {
                       value: "admin",
                       label: "Admin — operations and business settings"
@@ -206,4 +207,4 @@ export function TeamScreen({
     </div>
   );
 }
-export function ActivityScreen({data}:{data:MerchantData}) { return <AuditList events={data.audit}/>; }
+export function ActivityScreen({data}:{data:MerchantData}) { return <div className="space-y-4">{data.notifications.length>0&&<Card><h2 className="font-semibold mb-3">Notifications</h2><ul className="space-y-3">{data.notifications.map(n=><li key={n.id}><p>{n.message}</p><p className="text-xs text-ink-secondary">{timeAgo(n.created_at)}</p></li>)}</ul></Card>}<AuditList events={data.audit}/></div>; }
