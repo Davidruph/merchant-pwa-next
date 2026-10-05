@@ -33,7 +33,7 @@ test('durable import queue, assignment-only riders and verified COD accounting',
   await as(owner);assert.equal((await db.query<{status:string}>('select status from public.order_import_batches')).rows[0].status,'awaiting_review');await rpc('review_order_import',[bid,iid,'approve']);
   await as('','service_role');token=(await rpc<{lease_token:string}>('claim_order_import')).lease_token;
   assert.equal(await rpc<boolean>('process_order_import',[iid,token]),true);
-  await as(owner);const batchAfter=(await db.query<Batch>('select * from public.order_import_batches')).rows[0];assert.equal(batchAfter.successful_rows,1);assert.equal(batchAfter.failed_rows,1);assert.equal(batchAfter.processed_rows,2);
+  await as(owner);const batchAfter=(await db.query<Batch>('select * from public.order_import_batches')).rows[0];assert.equal(batchAfter.successful_rows,1);assert.equal(batchAfter.failed_rows,1);assert.equal(batchAfter.processed_rows,2);assert.equal((await rpc<Batch[]>('import_batch_progress',[bid,[iid]]))[0].retryable_rows,0);await assert.rejects(rpc('review_order_import',[bid,iid,'retry']));
   const order=(await db.query<{id:string}>('select id from public.orders')).rows[0];oid=order.id;assert.equal((await db.query('select * from public.order_items where order_id=$1',[oid])).rows.length,1);
   assert.ok((await db.query('select * from public.notifications')).rows.length>=2);
  });
@@ -44,7 +44,11 @@ test('durable import queue, assignment-only riders and verified COD accounting',
   await rpc('correct_import_row',[bid,failed.id,failed.raw_data,corrected]);
   await assert.rejects(rpc('correct_import_row',[bid,failed.id,failed.raw_data,corrected]));
   await rpc('review_order_import',[bid,iid,'approve']);await as('','service_role');const job=await rpc<{lease_token:string}>('claim_order_import');await rpc('process_order_import',[iid,job.lease_token]);
-  await as(owner);const result=(await db.query<Batch>('select * from public.order_import_batches where id=$1',[iid])).rows[0];assert.equal(result.successful_rows,2);assert.equal(result.failed_rows,0);
+  await as(owner);const result=(await db.query<Batch>('select * from public.order_import_batches where id=$1',[iid])).rows[0];assert.equal(result.successful_rows,2);assert.equal(result.failed_rows,0);assert.equal(result.status,'completed');
+  await assert.rejects(rpc('review_order_import',[bid,iid,'retry']));
+  const progress=await rpc<Batch[]>('import_batch_progress',[bid,[iid]]);assert.equal(progress[0].retryable_rows,0);
+  await as(other);await assert.rejects(rpc('import_batch_progress',[bid,[iid]]));
+  assert.deepEqual(await rpc('import_batch_progress',[otherBid,[iid]]),[]);
  });
  await t.test('expired workers are fenced; committed chunks resume without duplicates at 80, 500 and 1000 rows',async()=>{
   for(const size of [80,500,1000]) {
@@ -73,6 +77,9 @@ test('durable import queue, assignment-only riders and verified COD accounting',
   await as(owner);await rpc('set_order_credit',[bid,{id:oid,expected_revision:2,due_on:''}]);
   await as(rider);await rpc('report_delivery',[bid,fid,1,'out_for_delivery','',null]);await assert.rejects(rpc('report_delivery',[bid,fid,1,'delivered','',10000]));await assert.rejects(rpc('report_delivery',[bid,fid,2,'delivered','',-1]));
   await rpc('report_delivery',[bid,fid,2,'delivered','Collected full amount',10000]);assert.equal((await rpc<unknown[]>('rider_deliveries',[bid])).length,0);
+  const history=await rpc<{count:number;rows:{id:string;delivery_status:string}[]}>('rider_delivery_history',[bid,1]);assert.equal(history.count,1);assert.equal(history.rows[0].id,fid);assert.equal(history.rows[0].delivery_status,'delivered');
+  await assert.rejects(rpc('rider_delivery_history',[otherBid,1]));
+
   await as(owner);let summary=await rpc<Summary>('fulfilment_summary',[bid]);assert.equal(summary.riders[0].collected,0);
   assert.equal(Number((await db.query<{received_kobo:number}>('select received_kobo from public.orders where id=$1',[oid])).rows[0].received_kobo),0);
   const aid=(await db.query<{id:string}>('select id from public.delivery_attempts where amount_kobo is not null')).rows[0].id;
@@ -100,7 +107,7 @@ test('durable import queue, assignment-only riders and verified COD accounting',
   const today=(await db.query<{day:string}>("select (now() at time zone 'Africa/Lagos')::date::text as day")).rows[0].day;
   const period=await rpc<{collected:number;remitted:number}>('fulfilment_period',[bid,today,today]);assert.equal(period.collected,10000);assert.equal(period.remitted,10000);
   assert.equal((await rpc<{count:number}>('pending_collections',[bid,1])).count,0);
-  await rpc('configure_rider',[bid,rider,'08012345678',['Lagos'],false]);await as(rider);await assert.rejects(rpc('rider_deliveries',[bid]));
+  await rpc('configure_rider',[bid,rider,'08012345678',['Lagos'],false]);await as(rider);await assert.rejects(rpc('rider_deliveries',[bid]));await assert.rejects(rpc('rider_delivery_history',[bid,1]));
   await as(owner);await rpc('configure_rider',[bid,rider,'08012345678',['Lagos'],true]);
   const next=(await db.query<{id:string;revision:number}>("select id,revision from public.orders where external_order_ref='FIXED-ROW'")).rows[0];
   await rpc('assign_deliveries',[bid,rider,[{id:next.id,revision:next.revision,version:null}],false]);await rpc('set_order_credit',[bid,{id:next.id,expected_revision:Number(next.revision)+1,due_on:''}]);

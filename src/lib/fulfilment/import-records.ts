@@ -43,7 +43,7 @@ export function normalizeImportRows(rows:Record<string,string>[],mapping:ColumnM
    if(first.external_order_ref.length>120||first.delivery_area.length>120||first.notes.length>500)throw new Error('Reference, area or notes are too long.');
    const order=orderSchema.parse({request_id:'00000000-0000-4000-8000-000000000000',customer:{name:first.customer_name,phone:normalizePhone(first.customer_phone)},items:group.values.map(value=>({description:value.product,quantity:Number(value.quantity),unit_price_kobo:toKobo(value.amount)})),fulfilment:'delivery',address:first.delivery_address,delivery_fee_kobo:0});
    record={external_order_ref:first.external_order_ref,state,area:first.delivery_area,notes:first.notes,payment_type,order};
-   warnings.push('No catalogue exists: review item descriptions and unit prices.');
+   warnings.push('Check item names and unit prices before importing.');
    if(payment_type==='prepaid')warnings.push('Prepaid claim requires payment verification before dispatch.');
    if(!first.external_order_ref)warnings.push('No external reference: deduplication applies only within this batch.');
    const fingerprint=JSON.stringify([order.customer?.phone,order.items,order.address]);if(seen.has(fingerprint))warnings.push('Possible duplicate customer, items and address in this file.');seen.add(fingerprint);

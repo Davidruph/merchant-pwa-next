@@ -39,3 +39,19 @@ export async function correctImportRow(input:unknown):Promise<{ok:boolean;error?
   revalidatePath('/fulfilment');return {ok:true};
  } catch {return {ok:false,error:'Check the corrected values.'};}
 }
+
+export async function refreshImportProgress(ids:unknown):Promise<{ok:boolean;batches?:import('./types').Batch[];error?:string}> {
+ const {db,businessId,member}=await requireMerchant();
+ if(!['owner','admin'].includes(member.role))return {ok:false,error:'Operations access required.'};
+ const parsed=z.array(uuid).max(30).safeParse(ids);if(!parsed.success)return {ok:false,error:'Invalid imports.'};
+ const {data,error}=await db.rpc('import_batch_progress',{bid:businessId,ids:parsed.data});
+ return error?{ok:false,error:'Could not check import progress. Try again.'}:{ok:true,batches:data??[]};
+}
+export async function refreshRiderAssignments(historyPage=1):Promise<{ok:boolean;deliveries?:import('./types').RiderDelivery[];history?:import('./types').RiderHistory;error?:string}> {
+ const {db,businessId,member}=await requireMerchant();
+ if(member.role!=='rider'||member.delivery_active===false)return {ok:false,error:'Your rider access is inactive. Contact your operations team.'};
+ if(!Number.isInteger(historyPage)||historyPage<1||historyPage>10000)return {ok:false,error:'Invalid history page.'};
+ const [active,history]=await Promise.all([db.rpc('rider_deliveries',{bid:businessId}),db.rpc('rider_delivery_history',{bid:businessId,page_number:historyPage})]);
+ if(active.error||history.error)return {ok:false,error:'Could not refresh assignments. Check your connection and try again.'};
+ return {ok:true,deliveries:active.data??[],history:history.data};
+}
