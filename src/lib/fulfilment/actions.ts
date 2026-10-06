@@ -1,6 +1,7 @@
 'use server';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
+import { deliveryError } from './delivery-errors';
 import { requireMerchant } from '@/lib/auth';
 import { IMPORT_FIELDS, STATES, normalizeImportRows } from './import-records';
 const uuid=z.string().uuid();
@@ -22,6 +23,7 @@ export async function fulfilmentAction(kind:keyof typeof schemas,input:unknown):
  const parsed=schemas[kind].safeParse(input);if(!parsed.success)return {ok:false,error:parsed.error.issues[0].message};
  const args=kind==='remittance'||kind==='adjustment'?{payload:parsed.data}:parsed.data;
  const {error}=await db.rpc(names[kind],{bid:businessId,...args});
+ if(error&&kind==='report')return {ok:false,error:deliveryError(error)};
  if(error)return {ok:false,error:'Could not save. Refresh and check permissions, current status, coverage, payment approval and duplicate references.'};
  revalidatePath('/fulfilment');revalidatePath('/rider');revalidatePath('/','layout');return {ok:true};
 }

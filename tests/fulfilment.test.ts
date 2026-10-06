@@ -71,7 +71,7 @@ test('durable import queue, assignment-only riders and verified COD accounting',
   await as(rider);assert.equal((await db.query('select * from public.orders')).rows.length,0);assert.equal((await db.query('select * from public.customers')).rows.length,0);assert.equal((await db.query('select * from public.payment_requests')).rows.length,0);assert.equal((await db.query('select * from public.order_import_batches')).rows.length,0);
   assert.equal((await rpc<unknown[]>('rider_deliveries',[bid])).length,1);assert.equal((await db.query('select * from public.business_members')).rows.length,1);assert.equal((await db.query('select * from public.businesses')).rows.length,1);
   await assert.rejects(rpc('rider_deliveries',[otherBid]));await assert.rejects(rpc('fulfilment_summary',[bid]));await assert.rejects(rpc('assign_deliveries',[bid,rider,[{id:oid,revision:2,version:1}],true]));await assert.rejects(rpc('create_order',[bid,{}]));
-  await assert.rejects(rpc('report_delivery',[bid,fid,1,'out_for_delivery','',null]));
+  await assert.rejects(rpc('report_delivery',[bid,fid,1,'out_for_delivery','',null]), /Operations must approve credit or verify payment before dispatch/);
  });
  await t.test('delivery transition, collection acceptance and partial remittance are separate facts',async()=>{
   await as(owner);await rpc('set_order_credit',[bid,{id:oid,expected_revision:2,due_on:''}]);
