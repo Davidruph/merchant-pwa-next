@@ -22,6 +22,8 @@ test('customer → image-only order → edit → receipt; navigation survives re
  await page.getByRole('link',{name:'Edit order'}).click();await page.getByLabel('Item name',{exact:false}).first().fill('Blue bag');await page.getByLabel('Quantity',{exact:true}).first().fill('2');await page.getByRole('button',{name:'Remove item 2',exact:true}).click();
  await page.getByRole('button',{name:'Save changes'}).click();await expect(page.getByText('Blue bag',{exact:true})).toBeVisible();
  await page.getByRole('link',{name:'Business receipt',exact:true}).click();await expect(page.getByRole('button',{name:'Download receipt'})).toBeVisible();await expect(page.getByRole('button',{name:'Share receipt',exact:true})).toHaveCount(0);
+ await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('test-business')!);data.receiptBank={bank_name:'Merchant Bank',account_name:'Test Shop',account_number:'0012345678'};localStorage.setItem('test-business',JSON.stringify(data));});
+ await page.reload();await expect(page.getByLabel('Bank transfer details')).toContainText('0012345678');await expect(page.locator('.receipt-paper')).toContainText('Order summary');await expect(page.locator('.receipt-paper')).not.toContainText('Fulfilment:');
  const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Download receipt'}).click();expect((await downloadPromise).suggestedFilename()).toContain('receipt.png');
  await page.evaluate(()=>{window.print=()=>{sessionStorage.setItem('receipt-printed','yes');};});await page.getByRole('button',{name:'Print / save PDF'}).click();await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('receipt-printed'))).toBe('yes');
  // A missing photo and a legacy payment without a date must not prevent export.
@@ -29,6 +31,8 @@ test('customer → image-only order → edit → receipt; navigation survives re
  await page.route('**/api/item-images?*',route=>route.fulfill({status:404,body:'Unavailable'}));
  await page.reload();await expect(page.getByText('Method: Online payment',{exact:true})).toBeVisible();await expect(page.locator('.receipt-paper')).toContainText('Date unavailable');await expect(page.locator('.receipt-paper')).not.toContainText(/paystack|supabase/i);
  const fallbackDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Download receipt'}).click();expect((await fallbackDownload).suggestedFilename()).toContain('receipt.png');
+ await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('test-business')!);data.orders[0].received=data.orders[0].total;data.orders[0].paymentStatus='paid';localStorage.setItem('test-business',JSON.stringify(data));});
+ await page.reload();await expect(page.getByLabel('Bank transfer details')).toHaveCount(0);await expect(page.locator('.receipt-paper')).toContainText('Paid in full');
  await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);await page.getByRole('button',{name:'Back',exact:true}).click();await expect(page).toHaveURL(/\/orders$/);
  await expect(page.getByRole('link',{name:'Customers',exact:true})).toBeVisible();expect(errors).toEqual([]);
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);expect(overflow).toBe(false);

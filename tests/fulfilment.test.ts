@@ -119,6 +119,20 @@ test('durable import queue, assignment-only riders and verified COD accounting',
   assert.equal((await db.query('select * from public.payment_requests where order_id=$1',[next.id])).rows.length,0);
   assert.equal((await db.query('select * from public.delivery_attempts where order_id=$1',[next.id])).rows.length,5);
  });
+ await t.test('receipt bank details are scoped, enabled and only offered for outstanding direct payments',async()=>{
+  await as(owner);const account={bank_name:'Merchant Bank',account_name:'Import shop',account_number:'0012345678',enabled:true};
+  await rpc('save_receiving_account',[bid,account]);
+  const receiptOrder=await rpc('create_order',[bid,{...normalizeImportRows([row])[0].normalized_data!.order,request_id:'20000000-0000-4000-8000-000000000001'}]);
+  assert.deepEqual(await rpc('receipt_payment_details',[bid,receiptOrder]),{bank_name:account.bank_name,account_name:account.account_name,account_number:account.account_number});
+  await as(other);await assert.rejects(rpc('receipt_payment_details',[bid,receiptOrder]));await assert.rejects(rpc('receipt_payment_details',[otherBid,receiptOrder]));
+  await as(rider);await assert.rejects(rpc('receipt_payment_details',[bid,receiptOrder]));
+  await as(owner);await rpc('save_receiving_account',[bid,{...account,enabled:false}]);assert.equal(await rpc('receipt_payment_details',[bid,receiptOrder]),null);
+  await rpc('save_receiving_account',[bid,account]);
+  await db.exec('reset role');await db.query("update public.orders set received_kobo=total_kobo,payment_status='paid' where id=$1",[receiptOrder]);
+  await as(owner);assert.equal(await rpc('receipt_payment_details',[bid,receiptOrder]),null);
+  await db.exec('reset role');await db.query("update public.orders set received_kobo=0,payment_status='unpaid',status='cancelled' where id=$1",[receiptOrder]);
+  await as(owner);assert.equal(await rpc('receipt_payment_details',[bid,receiptOrder]),null);
+ });
  await t.test('existing business deletion still cascades through imported orders and delivery ledgers',async()=>{
   await as(owner);await rpc('delete_business',[bid,'Import shop']);assert.equal((await db.query('select * from public.businesses where id=$1',[bid])).rows.length,0);
  });

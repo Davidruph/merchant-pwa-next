@@ -297,6 +297,11 @@ export async function loadMerchant(
         check(response.error);
         if (!response.data) notFound();
         result.order = order(response.data as unknown as RawOrder);
+        if (view === 'receipt') {
+          const account = await db.rpc('receipt_payment_details', {bid:businessId, oid:id});
+          check(account.error);
+          result.receiptBank = account.data;
+        }
       })()
     );
   if (["home","debts"].includes(view)) jobs.push((async()=>{
