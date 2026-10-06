@@ -4,10 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 const steps = [
-  { title: 'Sign up', hint: 'Verify your email, then accept the terms.', heading: 'Your email. Your shop.', fields: [['Email address', 'ada@example.com'], ['Email code', '• • • • • •']], action: 'Email verified' },
-  { title: 'Set up your business', hint: 'Add your business name, phone and what you sell.', heading: 'Make it yours.', fields: [['Business name', 'Ada’s Wardrobe'], ['What do you sell?', 'Clothing & accessories']], action: 'Business created' },
-  { title: 'Add an order', hint: 'Add a customer, items and delivery details.', heading: 'Your first order.', fields: [['Customer', 'Ada Okafor'], ['2 linen shirts + delivery', '₦30,000']], action: 'Order saved' },
-  { title: 'Share & track', hint: 'Send the order link. Track payment and delivery.', heading: 'Ready for your customer.', fields: [['Order #1024', '2 linen shirts · ₦30,000'], ['Payment', 'Awaiting payment']], action: 'Order link ready to share' },
+  { title: 'Add or import orders', hint: 'Ada orders two linen shirts. Add her order, or upload it with the rest of your Excel or CSV file. Check the rows and approve the import.', heading: 'A sale becomes an order.', fields: [['Customer', 'Ada Okafor'], ['2 shirts + delivery', '₦30,000']], action: 'Reviewed and saved in Kanti' },
+  { title: 'Choose how payment works', hint: 'Ada will pay cash on delivery. Operations approves delivery before payment. For prepaid orders, verify the payment first.', heading: 'Payment terms are clear.', fields: [['Payment type', 'Cash on delivery'], ['Dispatch approval', 'Approved by operations']], action: 'Ready to assign' },
+  { title: 'Assign your rider', hint: 'Choose a rider covering the delivery area. Tunde sees Ada’s contact, address and items in his own delivery list.', heading: 'Tunde knows what to deliver.', fields: [['Rider', 'Tunde'], ['Destination', 'Lekki, Lagos']], action: 'Assigned to Tunde' },
+  { title: 'Record the delivery', hint: 'Tunde starts delivery, hands the shirts to Ada and reports the actual cash he received. Failed or rescheduled deliveries can be reported too.', heading: 'Delivered. Cash reported.', fields: [['Delivery', 'Delivered to Ada'], ['Cash reported', '₦30,000 awaiting review']], action: 'Operations reviews the cash report' },
+  { title: 'Confirm the money', hint: 'Operations accepts Tunde’s collection report. When he hands over the money or transfers it to the business, operations records and verifies that remittance.', heading: 'The business has the money.', fields: [['Accepted collection', '₦30,000'], ['Verified remittance', '₦30,000']], action: 'Tunde owes ₦0 on this example' },
+  { title: 'Send the receipt', hint: 'Ada’s accepted payment is on her order. Download her itemised receipt or save it as a PDF and send it to her.', heading: 'One order, a complete record.', fields: [['Customer balance', '₦0'], ['Receipt', 'Items and payment received']], action: 'Ready to send to Ada' },
 ];
 
 export default function SetupWalkthrough() {
@@ -17,10 +19,10 @@ export default function SetupWalkthrough() {
   return <section id="how-it-works" className="workflow-section" aria-labelledby="setup-title">
     <div className="landing-wrap setup-grid">
       <div>
-        <p className="landing-eyebrow">TRY THE SETUP</p>
-        <h2 id="setup-title">From sign-up<br/>to your first order.</h2>
-        <p className="workflow-intro">Tap a step to see how it works.</p>
-        <ol className="setup-steps" aria-label="Getting started steps">
+        <p className="landing-eyebrow">FOLLOW ONE ORDER</p>
+        <h2 id="setup-title">Two shirts for Ada.<br/>Follow the order and the money.</h2>
+        <p className="workflow-intro">From an imported row to a customer receipt. Tap each step to follow this cash-on-delivery example.</p>
+        <ol className="setup-steps" aria-label="Order workflow steps">
           {steps.map((item, index) => <li key={item.title}>
             <button type="button" aria-pressed={selected === index} aria-controls="setup-preview" onClick={() => setSelected(index)}>
               <span className="setup-number" aria-hidden="true">0{index + 1}</span>
@@ -30,7 +32,7 @@ export default function SetupWalkthrough() {
         </ol>
       </div>
       <div className="setup-demo">
-        <div className="setup-demo-top"><span className="brand"><span className="brand-symbol small-symbol">k</span>Kanti.</span><span>INTERACTIVE DEMO</span></div>
+        <div className="setup-demo-top"><span className="brand"><span className="brand-symbol small-symbol">k</span>Kanti.</span><span>SAMPLE ORDER #1024</span></div>
         <div className="setup-progress" aria-hidden="true">{steps.map((item, index) => <span key={item.title} className={index <= selected ? 'is-complete' : ''}/>)}</div>
         <div id="setup-preview" aria-live="polite" aria-atomic="true">
           <div key={selected} className="setup-scene">
@@ -41,11 +43,12 @@ export default function SetupWalkthrough() {
             <div className="setup-success"><span aria-hidden="true">✓</span>{step.action}</div>
           </div>
         </div>
+        <p className="mt-4 text-xs text-ink-secondary">Sample only. No orders or payments are created.</p>
         <div className="setup-controls">
           <button type="button" className="landing-text-link" onClick={() => setSelected(selected === 0 ? steps.length - 1 : selected - 1)}>{selected === 0 ? 'Last step' : 'Back'}</button>
           <button type="button" className="landing-button small" onClick={() => setSelected((selected + 1) % steps.length)}>{selected === steps.length - 1 ? 'Replay demo' : 'Next step'} <span aria-hidden="true">↗</span></button>
         </div>
-        <Link href="/login" className="setup-start">Ready? Set up my business <span aria-hidden="true">↗</span></Link>
+        <Link href="/login" className="setup-start">Set up my business <span aria-hidden="true">↗</span></Link>
       </div>
     </div>
   </section>;

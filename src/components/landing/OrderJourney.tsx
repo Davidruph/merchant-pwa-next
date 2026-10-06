@@ -2,9 +2,9 @@
 import {useState} from 'react';
 const steps=[
  {title:'Order received',text:'Customer and items saved.',detail:'Customer, items and delivery details are together. Your next step is clear.'},
- {title:'Preparing',text:'Paid · Ready to pack.',detail:'Payment is recorded and the order is being prepared. Your team can follow its progress.'},
- {title:'Out for delivery',text:'Handed over for delivery.',detail:'The order is on its way. Keep the delivery contact and status with the order.'},
- {title:'Delivered',text:'Received by the customer.',detail:'The order is complete. Keep the receipt and customer history ready for next time.'},
+ {title:'Preparing',text:'COD approved. Ready to pack.',detail:'Operations has approved delivery before payment. Ada will pay when her shirts arrive.'},
+ {title:'Out for delivery',text:'Handed over for delivery.',detail:'Tunde is taking the shirts to Ada. He can report the outcome from his delivery list.'},
+ {title:'Delivered',text:'Received by the customer.',detail:'Ada has her shirts. Tunde reports ₦30,000 cash collected for operations to review. Delivery and payment are separate records.'},
 ];
 export default function OrderJourney(){
  const [selected,setSelected]=useState(0);

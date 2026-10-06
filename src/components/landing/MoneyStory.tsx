@@ -19,7 +19,7 @@ export default function MoneyStory() {
   const choose = (index: number) => { setScenario(index); setStep(0); setNotice(false); };
 
   return <section id="money-owed" className="landing-wrap landing-section money-story" aria-labelledby="money-title">
-    <div className="section-heading"><div><p className="landing-eyebrow"><span className="new-feature-dot"/> MORE WAYS TO KEEP TRACK</p><h2 id="money-title">Part payment.<br/><span className="money-accent">Full picture.</span></h2></div><p>A customer pays small-small?<br/>Know what came in, what is left, and who owes you.</p></div>
+    <div className="section-heading"><div><p className="landing-eyebrow"><span className="new-feature-dot"/> WHEN CUSTOMERS PAY IN PARTS</p><h2 id="money-title">Part payment.<br/><span className="money-accent">Full picture.</span></h2></div><p>Not every customer pays at once.<br/>Know what came in, what is left, and who owes you.</p></div>
     <div className="money-story-grid">
       <div className="money-story-copy">
         <div className="product-switch" role="group" aria-label="Choose a payment example">

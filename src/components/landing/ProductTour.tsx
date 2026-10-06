@@ -17,7 +17,7 @@ export default function ProductTour() {
     <section id="payments" className="landing-wrap landing-section product-section" aria-labelledby="payments-title">
       <div className="product-row">
         <div className="product-copy">
-          <p className="landing-eyebrow">01 / GET PAID</p>
+          <p className="landing-eyebrow">PAYMENT CHOICES</p>
           <h2 id="payments-title">From “I’ve paid”<br/>to a clear payment record.</h2>
           <p>Keep the payment attached to the order. Choose how your customer pays.</p>
           <div className="product-switch" role="group" aria-label="Explore payment methods">
@@ -45,15 +45,15 @@ export default function ProductTour() {
     <section id="fulfilment" className="fulfilment-section" aria-labelledby="fulfilment-title">
       <div className="landing-wrap product-row product-row-reverse">
         <div className="product-copy">
-          <p className="landing-eyebrow">02 / COMPLETE THE ORDER</p>
-          <h2 id="fulfilment-title">Pack it. Send it.<br/>Keep the receipt.</h2>
-          <p>Update the order as you prepare it, hand it to your rider or complete a pickup. Your customer can check its status through the order link.</p>
-          <ul className="product-benefits"><li>Keep rider details with the delivery.</li><li>Download a receipt with payments received and the balance left.</li><li>Find the order again in your customer’s history.</li></ul>
-          <p className="product-small">You arrange delivery and update its status in Kanti.</p>
+          <p className="landing-eyebrow">RIDER COLLECTIONS</p>
+          <h2 id="fulfilment-title">Delivered is one update.<br/>Money received is another.</h2>
+          <p>Tunde delivered Ada’s shirts and reported ₦30,000 in cash. Review that collection, then track how much he has handed back to the business.</p>
+          <ul className="product-benefits"><li>See each rider’s accepted collections and outstanding balance.</li><li>Record cash or bank-transfer remittances and verify receipt.</li><li>Send the customer a receipt showing their recorded payments.</li></ul>
+          <p className="product-small">Online payments and transfers directly to your business are recorded separately from cash held by riders.</p>
         </div>
         <div className="product-stage receipt-stage">
           <div className="product-switch" role="group" aria-label="Explore order records">
-            <button type="button" aria-pressed={!showReceipt} aria-controls="fulfilment-example" onClick={() => setShowReceipt(false)}>Order progress</button>
+            <button type="button" aria-pressed={!showReceipt} aria-controls="fulfilment-example" onClick={() => setShowReceipt(false)}>Collection & remittance</button>
             <button type="button" aria-pressed={showReceipt} aria-controls="fulfilment-example" onClick={() => setShowReceipt(true)}>View receipt</button>
           </div>
           <div id="fulfilment-example" className="product-window" aria-live="polite" aria-atomic="true">
@@ -65,15 +65,15 @@ export default function ProductTour() {
               <p className="product-notice">Ready to download and send to your customer.</p>
             </div> : <div className="setup-scene" key="progress">
               <div className="product-window-top"><span>ORDER #1024</span><span>SAMPLE</span></div>
-              <h3 className="receipt-example-title">From packed to delivered.</h3>
-              <ol className="fulfilment-list">{[['Payment received', '₦30,000 recorded'], ['Preparing', '2 linen shirts to pack'], ['Out for delivery', 'Rider details saved'], ['Delivered', 'Order complete']].map(([title, detail]) => <li key={title}><span aria-hidden="true">✓</span><div><strong>{title}</strong><p>{detail}</p></div></li>)}</ol>
+              <h3 className="receipt-example-title">Follow the ₦30,000.</h3>
+              <ol className="fulfilment-list">{[['Cash reported', 'Tunde reports ₦30,000'], ['Collection accepted', 'Ada’s payment is recorded'], ['Remittance verified', 'Business confirms ₦30,000 received'], ['Rider balance cleared', '₦0 left to remit in this example']].map(([title, detail]) => <li key={title}><span aria-hidden="true">✓</span><div><strong>{title}</strong><p>{detail}</p></div></li>)}</ol>
             </div>}
           </div>
         </div>
       </div>
     </section>
     <section id="business-tools" className="landing-wrap landing-section" aria-labelledby="business-tools-title">
-      <div className="section-heading"><div><p className="landing-eyebrow">03 / RUN THE REST OF YOUR BUSINESS</p><h2 id="business-tools-title">More than the next order.</h2></div><p>Keep your customers, team and business records connected as orders come in.</p></div>
+      <div className="section-heading"><div><p className="landing-eyebrow">YOUR BUSINESS RECORDS</p><h2 id="business-tools-title">More than the next order.</h2></div><p>Keep your customers, team and business records connected as orders come in.</p></div>
       <div className="business-tools-grid">
         <article className="business-tool">
           <div className="business-mini customer-mini"><span className="product-window-top">SAMPLE CUSTOMER</span><div className="customer-example"><span aria-hidden="true">AO</span><div><strong>Ada Okafor</strong><p>3 orders · Returning customer</p></div></div><div className="mini-order"><span>2 linen shirts</span><strong>₦30,000</strong></div><p className="customer-balance-note">₦20,000 still owed · View customer balance ↗</p></div>
@@ -85,7 +85,7 @@ export default function ProductTour() {
         </article>
         <article className="business-tool">
           <div className="business-mini"><span className="product-window-top">SAMPLE WEEK</span><dl className="mini-totals"><div><dt>Collected</dt><dd>₦180,000</dd></div><div><dt>Expenses</dt><dd>₦45,000</dd></div></dl><div className="mini-bars" aria-hidden="true">{[30,55,40,75,60,90,70].map((height,index)=><span key={index} style={{height:`${height}%`}}/>)}</div></div>
-          <h3>See sales and spending.</h3><p>Record expenses and review sales trends, popular products and payments received—even when an order is paid in parts.</p>
+          <h3>See sales and spending.</h3><p>Record expenses and review sales trends, popular products and payments received, including orders paid in parts.</p>
         </article>
       </div>
     </section>

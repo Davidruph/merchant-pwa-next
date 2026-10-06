@@ -4,7 +4,7 @@ test('landing order preview and FAQs respond to touch and keyboard',async({page}
  await page.goto('http://127.0.0.1:3211/');
  await page.getByRole('button',{name:'Essential only',exact:true}).click();
  await page.screenshot({path:test.info().outputPath('landing-hero.png'),animations:'disabled'});
- const delivery=page.getByRole('button',{name:/Out for delivery/});await delivery.click();await expect(delivery).toHaveAttribute('aria-pressed','true');await expect(page.getByText('The order is on its way. Keep the delivery contact and status with the order.')).toBeVisible();
+ const delivery=page.getByRole('button',{name:/Out for delivery/});await delivery.click();await expect(delivery).toHaveAttribute('aria-pressed','true');await expect(page.getByText('Tunde is taking the shirts to Ada. He can report the outcome from his delivery list.')).toBeVisible();
  const first=page.locator('.landing-questions details').first();const control=first.locator('summary');await control.scrollIntoViewIfNeeded();await control.click();await expect(first).toHaveAttribute('open','');await expect(first.locator('p')).toBeVisible();await control.focus();await page.keyboard.press('Enter');await expect(first).not.toHaveAttribute('open','');
  await page.getByLabel('Appearance').selectOption('dark');await control.scrollIntoViewIfNeeded();await control.click();await expect(first.locator('p')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -12,36 +12,32 @@ test('landing order preview and FAQs respond to touch and keyboard',async({page}
 });
 test('reduced motion keeps landing content and controls available without animation',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('http://127.0.0.1:3211/');await page.getByRole('button',{name:'Essential only',exact:true}).click();
- await page.getByRole('button',{name:/Delivered/}).click();await expect(page.locator('.journey-detail')).toContainText('The order is complete.');
+ await page.getByRole('button',{name:/Delivered/}).click();await expect(page.locator('.journey-detail')).toContainText('Delivery and payment are separate records.');
  const control=page.locator('.landing-questions summary').first();await control.scrollIntoViewIfNeeded();await control.click();await expect(page.locator('.landing-questions details').first().locator('p')).toBeVisible();
  expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)).toBe(0);
 });
 
-test('setup demo supports step selection, next, replay and keyboard',async({page})=>{
+test('order story follows imports, COD approval, rider collection and remittance',async({page})=>{
  await page.goto('http://127.0.0.1:3211/');
  await page.getByRole('button',{name:'Essential only',exact:true}).click();
- const setup=page.locator('#how-it-works');
- await setup.scrollIntoViewIfNeeded();
- await expect(setup.getByRole('heading',{name:'Your email. Your shop.'})).toBeVisible();
- await setup.getByRole('button',{name:'Next step',exact:true}).click();
- await expect(setup.getByRole('button',{name:'Set up your business',exact:true})).toHaveAttribute('aria-pressed','true');
- await expect(setup.getByText('Ada’s Wardrobe',{exact:true})).toBeVisible();
- await setup.getByRole('button',{name:'Add an order',exact:true}).focus();
- await page.keyboard.press('Enter');
- await expect(setup.getByRole('heading',{name:'Your first order.',exact:true})).toBeVisible();
- await setup.getByRole('button',{name:'Next step',exact:true}).click();
- await expect(setup.getByText('Order link ready to share',{exact:false})).toBeVisible();
- await expect(setup.getByRole('link',{name:/Set up my business/})).toHaveAttribute('href','/login');
- await setup.screenshot({path:test.info().outputPath('setup-demo.png'),animations:'disabled'});
- await setup.getByRole('button',{name:'Replay demo',exact:true}).click();
- await expect(setup.getByRole('heading',{name:'Your email. Your shop.'})).toBeVisible();
- await page.emulateMedia({reducedMotion:'reduce'});
- await page.getByLabel('Appearance').selectOption('dark');
- await setup.getByRole('button',{name:'Share & track',exact:true}).click();
- await expect(setup.getByRole('heading',{name:'Ready for your customer.'})).toBeVisible();
+ const story=page.locator('#how-it-works');await story.scrollIntoViewIfNeeded();
+ await expect(story.getByRole('heading',{name:'A sale becomes an order.'})).toBeVisible();
+ await story.getByRole('button',{name:'Next step',exact:true}).click();
+ await expect(story.getByText('Cash on delivery',{exact:true})).toBeVisible();
+ await story.getByRole('button',{name:'Assign your rider',exact:true}).focus();await page.keyboard.press('Enter');
+ await expect(story.getByRole('heading',{name:'Tunde knows what to deliver.'})).toBeVisible();
+ await story.getByRole('button',{name:'Next step',exact:true}).click();await expect(story.getByText('₦30,000 awaiting review',{exact:true})).toBeVisible();
+ await story.getByRole('button',{name:'Next step',exact:true}).click();await expect(story.getByText('Verified remittance',{exact:true})).toBeVisible();
+ await story.getByRole('button',{name:'Next step',exact:true}).click();await expect(story.getByRole('heading',{name:'One order, a complete record.'})).toBeVisible();
+ await expect(story.getByRole('link',{name:/Set up my business/})).toHaveAttribute('href','/login');
+ await story.screenshot({path:test.info().outputPath('order-story.png'),animations:'disabled'});
+ await story.getByRole('button',{name:'Replay demo',exact:true}).click();await expect(story.getByRole('heading',{name:'A sale becomes an order.'})).toBeVisible();
+ await page.emulateMedia({reducedMotion:'reduce'});await page.getByLabel('Appearance').selectOption('dark');
+ await story.getByRole('button',{name:'Confirm the money',exact:true}).click();await expect(story.getByRole('heading',{name:'The business has the money.'})).toBeVisible();
  expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)).toBe(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await setup.screenshot({path:test.info().outputPath('setup-demo-dark.png'),animations:'disabled'});
+ await expect(page.locator('main')).not.toContainText(/[—–]/);
+ await story.screenshot({path:test.info().outputPath('order-story-dark.png'),animations:'disabled'});
 });
 
 test('shared links use the new social image',async({page,request})=>{
@@ -82,8 +78,8 @@ test('daily workflow explains payment choices and shows the receipt',async({page
  await page.locator('#business-tools').screenshot({path:test.info().outputPath('business-tools.png'),animations:'disabled'});
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.getByLabel('Appearance').selectOption('dark');
- await fulfilment.getByRole('button',{name:'Order progress',exact:true}).click();
- await expect(fulfilment.getByText('Rider details saved',{exact:true})).toBeVisible();
+ await fulfilment.getByRole('button',{name:'Collection & remittance',exact:true}).click();
+ await expect(fulfilment.getByText('Business confirms ₦30,000 received',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)).toBe(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await fulfilment.screenshot({path:test.info().outputPath('fulfilment-dark.png'),animations:'disabled'});
