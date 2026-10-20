@@ -6,10 +6,12 @@ import Link from './WorkspaceLink';
 import {Card,fmt} from './ui';
 import {Search} from './lists';
 import {EmptyState} from '@/components/ui/feedback';
+import {Icon} from '@/components/ui/icons';
 
 export function DebtQuickActions({manager}:{manager:boolean}) {
- const actions=[...(manager?[['Add a debt','new-debt'],['Record a payment','debts']]:[]),['Money owed','debts']];
- return <nav aria-label="Quick actions" className="grid grid-cols-2 gap-2"><Link className="rounded-xl border border-border bg-surface p-3 min-h-12 text-sm font-semibold text-primary" href={merchantUrl('new-order-customer')}>New order</Link>{actions.map(([label,view])=><Link key={label} className="rounded-xl border border-border bg-surface p-3 min-h-12 text-sm font-semibold text-primary" href={merchantUrl(view,label==='Record a payment'?{mode:'record'}:{})}>{label}</Link>)}</nav>;
+ const actions=[...(manager?[['Add a debt','new-debt',Icon.Book],['Record a payment','debts',Icon.Cash]] as const:[]),['Money owed','debts',Icon.Wallet]] as const;
+ const tile='flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-3 text-sm font-semibold text-ink shadow-card hover:border-primary/40';
+ return <nav aria-label="Quick actions" className="grid grid-cols-2 gap-2 md:grid-cols-4"><Link className="flex min-h-14 items-center gap-3 rounded-2xl bg-primary px-3 py-3 text-sm font-semibold text-white shadow-button hover:bg-primary-hover" href={merchantUrl('new-order-customer')}><span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/15"><Icon.Plus/></span>New order</Link>{actions.map(([label,view,Glyph])=><Link key={label} className={tile} href={merchantUrl(view,label==='Record a payment'?{mode:'record'}:{})}><span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><Glyph/></span>{label}</Link>)}</nav>;
 }
 export function MoneyOwed({data}:{data:MerchantData}) {
  const summary=data.debtSummary;

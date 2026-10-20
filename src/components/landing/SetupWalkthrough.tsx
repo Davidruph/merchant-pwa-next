@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { Icon } from '@/components/ui/icons';
 
 const steps = [
   { title: 'Add or import orders', hint: 'Ada orders two linen shirts. Add her order, or upload it with the rest of your Excel or CSV file. Check the rows and approve the import.', heading: 'A sale becomes an order.', fields: [['Customer', 'Ada Okafor'], ['2 shirts + delivery', '₦30,000']], action: 'Reviewed and saved in Kanti' },
@@ -16,39 +17,39 @@ export default function SetupWalkthrough() {
   const [selected, setSelected] = useState(0);
   const step = steps[selected];
 
-  return <section id="how-it-works" className="workflow-section" aria-labelledby="setup-title">
+  return <section id="how-it-works" className="workflow-section band" aria-labelledby="setup-title">
     <div className="landing-wrap setup-grid">
-      <div>
-        <p className="landing-eyebrow">FOLLOW ONE ORDER</p>
-        <h2 id="setup-title">Two shirts for Ada.<br/>Follow the order and the money.</h2>
-        <p className="workflow-intro">From an imported row to a customer receipt. Tap each step to follow this cash-on-delivery example.</p>
+      <div data-reveal>
+        <p className="landing-eyebrow"><span className="status-dot"/> One order, start to finish</p>
+        <h2 id="setup-title" className="mt-4">Two shirts for Ada.<br/>Follow the order and the money.</h2>
+        <p className="landing-lede workflow-intro">Six steps from a new order to a receipt in Ada’s hands. Tap any step to see what Kanti records.</p>
         <ol className="setup-steps" aria-label="Order workflow steps">
           {steps.map((item, index) => <li key={item.title}>
             <button type="button" aria-pressed={selected === index} aria-controls="setup-preview" onClick={() => setSelected(index)}>
               <span className="setup-number" aria-hidden="true">0{index + 1}</span>
-              <span>{item.title}</span><span className="setup-arrow" aria-hidden="true">↗</span>
+              <span>{item.title}</span><span className="setup-arrow" aria-hidden="true"><Icon.Arrow/></span>
             </button>
           </li>)}
         </ol>
+        <Link href="/login" className="setup-start">Set up my business <Icon.Arrow/></Link>
       </div>
-      <div className="setup-demo">
-        <div className="setup-demo-top"><span className="brand"><span className="brand-symbol small-symbol">k</span>Kanti.</span><span>SAMPLE ORDER #1024</span></div>
+      <div className="setup-demo frame" data-reveal>
+        <div className="setup-demo-top"><span className="brand text-xl"><span className="brand-symbol small-symbol">k</span>Kanti.</span><span className="sample-tag">Sample order #1024</span></div>
         <div className="setup-progress" aria-hidden="true">{steps.map((item, index) => <span key={item.title} className={index <= selected ? 'is-complete' : ''}/>)}</div>
         <div id="setup-preview" aria-live="polite" aria-atomic="true">
           <div key={selected} className="setup-scene">
             <p className="setup-caption">STEP {selected + 1} OF {steps.length}</p>
             <h3>{step.heading}</h3>
             <p className="setup-hint">{step.hint}</p>
-            <dl className="setup-fields">{step.fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-            <div className="setup-success"><span aria-hidden="true">✓</span>{step.action}</div>
+            <dl className="setup-fields">{step.fields.map(([label, value]) => <div className="tile" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+            <div className="setup-success"><Icon.Tick/>{step.action}</div>
           </div>
         </div>
-        <p className="mt-4 text-xs text-ink-secondary">Sample only. No orders or payments are created.</p>
+        <p className="setup-note">Sample only. No orders or payments are created.</p>
         <div className="setup-controls">
           <button type="button" className="landing-text-link" onClick={() => setSelected(selected === 0 ? steps.length - 1 : selected - 1)}>{selected === 0 ? 'Last step' : 'Back'}</button>
-          <button type="button" className="landing-button small" onClick={() => setSelected((selected + 1) % steps.length)}>{selected === steps.length - 1 ? 'Replay demo' : 'Next step'} <span aria-hidden="true">↗</span></button>
+          <button type="button" className="landing-button small" onClick={() => setSelected((selected + 1) % steps.length)}>{selected === steps.length - 1 ? 'Replay demo' : 'Next step'} <Icon.Arrow/></button>
         </div>
-        <Link href="/login" className="setup-start">Set up my business <span aria-hidden="true">↗</span></Link>
       </div>
     </div>
   </section>;

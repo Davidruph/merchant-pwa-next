@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import type { MerchantData, Order } from "@/lib/domain/types";
 import { PAGE_SIZE } from "@/lib/domain/schemas";
 import { EmptyState, Message, inputClass } from "@/components/ui/feedback";
-import { Card, Icon, StatusBadge, PayBadge, fmt, fmtK, timeAgo } from "./ui";
+import { Card, Icon, StatusBadge, PayBadge, fmt, timeAgo } from "./ui";
 export { merchantUrl } from "@/lib/navigation";
 
 export function Pagination({ data }: { data: MerchantData }) {
@@ -158,72 +158,93 @@ function formatCurrentDate(timeZone: string) {
   return `${day} ${months[Number(month) - 1]} ${year}`;
 }
 
+function greeting(timeZone: string) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone }).format(new Date()));
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+// Home answers three questions in order: what can I do, how is today going,
+// and what needs me next. The install suggestion stays first while it applies.
 export function HomeScreen({ data }: { data: MerchantData }) {
   const date = formatCurrentDate(data.preferences.timezone);
+  const debts = data.debtSummary;
 
   return (
-    <div className="px-4 pt-12 space-y-5">
-      <header className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-ink-secondary">{date}</p>
-          <h1 className="text-2xl font-bold mt-1">
+    <div className="px-4 pt-8 lg:pt-12 space-y-6">
+      <InstallCard compact/>
+      <header className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm text-ink-secondary">{date} · {greeting(data.preferences.timezone)}</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight mt-1 break-words">
             Hello, {data.business.name}
           </h1>
         </div>
         <Link
           aria-label="Notifications"
           href={merchantUrl("notifications")}
-          className="p-3 border border-border bg-surface rounded-full"
+          className="grid h-11 w-11 shrink-0 place-items-center border border-border bg-surface rounded-2xl shadow-card text-ink-secondary hover:text-ink"
         >
           <Icon.Bell />
         </Link>
       </header>
       <DebtQuickActions manager={data.role!=="staff"}/>
-      {data.debtSummary&&<Link className="block rounded-2xl border border-border bg-surface p-4" href={merchantUrl("debts")}><p className="text-sm text-ink-secondary">Money customers owe you</p><p className="text-2xl font-bold mt-1">{fmt(data.debtSummary.outstanding)}</p><p className="text-sm text-primary mt-2">{data.debtSummary.customers} customers · View money owed →</p></Link>}
-      {data.orders.length === 0 && <Link href={merchantUrl("guide")} className="block rounded-2xl border border-primary/20 bg-primary-soft p-5">
-        <p className="font-semibold text-primary">Your first order, step by step →</p>
-        <p className="mt-1 text-sm text-ink-secondary">Get set up, collect payment and complete your first delivery or pickup.</p>
-      </Link>}
-      <Card className="!bg-primary !text-white !p-5 !border-0">
-        <p className="text-sm opacity-85">Today’s revenue</p>
-        <p className="text-3xl font-bold tabular my-2">
-          {fmtK(data.stats.revenue)}
-        </p>
-        <p className="text-sm opacity-85">
-          {data.stats.paid_count} payments received · {data.stats.order_count} new
-          orders
-        </p>
-      </Card>
+      <section aria-label="Today at a glance" className="grid gap-3 md:grid-cols-2">
+        <div className="relative overflow-hidden rounded-2xl bg-deep p-5 text-white shadow-lift">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+          <p className="text-sm text-white/75">Today’s revenue</p>
+          <p className="text-3xl font-bold tabular mt-2">{fmt(data.stats.revenue)}</p>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium">
+            <span className="rounded-full bg-white/12 px-2.5 py-1">{data.stats.paid_count} payments received</span>
+            <span className="rounded-full bg-white/12 px-2.5 py-1">{data.stats.order_count} new orders</span>
+          </div>
+        </div>
+        {debts&&<Link className="group flex flex-col rounded-2xl border border-border bg-surface p-5 shadow-card hover:border-primary/40" href={merchantUrl("debts")}>
+          <p className="flex items-center gap-2 text-sm text-ink-secondary"><Icon.Wallet className="text-warning"/>Money customers owe you</p>
+          <p className="text-3xl font-bold tabular mt-2">{fmt(debts.outstanding)}</p>
+          <p className="mt-auto pt-4 flex items-center justify-between gap-3 text-sm">
+            <span className="text-ink-secondary">{debts.customers} customers{debts.overdue>0&&<> · <span className="font-semibold text-danger">{fmt(debts.overdue)} overdue</span></>}</span>
+            <span className="inline-flex items-center gap-1 font-semibold text-primary">View money owed<Icon.Arrow className="transition-transform group-hover:translate-x-0.5"/></span>
+          </p>
+        </Link>}
+      </section>
       {data.stats.simulated_total > 0 && (
         <p className="text-xs text-warning bg-warning-soft rounded-xl p-3">
           Test payments today: {fmt(data.stats.simulated_total)}. Excluded from
           revenue; no money moved.
         </p>
       )}
+      {data.orders.length === 0 && <Link href={merchantUrl("guide")} className="flex items-center gap-4 rounded-2xl border border-primary/20 bg-primary-soft p-5">
+        <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-surface text-primary shadow-card"><Icon.Spark/></span>
+        <span><span className="block font-semibold text-primary">Your first order, step by step →</span>
+        <span className="mt-1 block text-sm text-ink-secondary">Get set up, collect payment and complete your first delivery or pickup.</span></span>
+      </Link>}
       {data.attentionOrders.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-semibold flex items-center gap-2">
-            <Icon.Alert /> Needs Attention
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-warning-soft text-warning"><Icon.Alert /></span> Needs Attention
+            <span className="ml-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">{data.attentionOrders.length}</span>
           </h2>
           <OrderCards orders={data.attentionOrders} />
         </section>
       )}
-      <div className="flex justify-between items-center">
-        <h2 className="font-semibold">Recent orders</h2>
-        <Link className="text-sm text-primary" href={merchantUrl("orders")}>
-          View all
-        </Link>
-      </div>
-      {data.orders.length ? (
-        <OrderCards orders={data.orders} />
-      ) : (
-        <EmptyState
-          title="Your first order starts here"
-          description="Add a customer and their items to get things moving."
-          href={merchantUrl("new-order-customer")}
-          action="Create first order"
-        />
-      )}
+      <section className="space-y-3">
+        <div className="flex justify-between items-center">
+          <h2 className="font-semibold">Recent orders</h2>
+          <Link className="inline-flex items-center gap-1 text-sm font-semibold text-primary" href={merchantUrl("orders")}>
+            View all <Icon.Arrow/>
+          </Link>
+        </div>
+        {data.orders.length ? (
+          <OrderCards orders={data.orders} />
+        ) : (
+          <EmptyState
+            title="Your first order starts here"
+            description="Add a customer and their items to get things moving."
+            href={merchantUrl("new-order-customer")}
+            action="Create first order"
+          />
+        )}
+      </section>
     </div>
   );
 }

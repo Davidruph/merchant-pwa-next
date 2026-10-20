@@ -2,11 +2,16 @@ import { ToastProvider } from "@/components/ui/ToastProvider";
 import type { Metadata, Viewport } from "next";
 import { siteOrigin, socialImage, siteTitle, siteDescription } from "@/lib/seo";
 import Script from "next/script";
+import { Inter, DM_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeSupport } from "@/components/theme/Theme";
 import { themeScript } from "@/lib/theme-script";
 import { PwaSupport } from "@/components/pwa/Install";
 import PrivacyControls from "@/components/legal/PrivacyControls";
+
+// Self-hosted at build time: visitors never request fonts from Google.
+const sans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const mono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-dm-mono", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin()),
@@ -73,7 +78,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
         <Script id="kanti-theme-init" strategy="beforeInteractive">
           {themeScript}

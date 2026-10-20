@@ -50,7 +50,6 @@ import { EmptyState, Message } from "./ui/feedback";
 import EditOrder from "./merchant/EditOrder";
 import Receipt from "./merchant/Receipt";
 import AuditList from "./merchant/AuditList";
-import { InstallCard } from "./pwa/Install";
 import FirstOrderGuide from "./merchant/FirstOrderGuide";
 import Sidebar from "./merchant/Sidebar";
 import { useOrderDraft, clearOrderDrafts } from "./merchant/useOrderDraft";
@@ -448,7 +447,6 @@ export default function MerchantApp({ data }: { data: MerchantData }) {
             ))}
           </div>
         )}
-        {view === "home" && <div className="p-4"><InstallCard compact/></div>}
         <fieldset disabled={busy} className="min-w-0">
           {content()}
         </fieldset>
