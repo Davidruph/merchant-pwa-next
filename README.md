@@ -4,6 +4,8 @@
 
 [Product handover: features, workflows, production dependencies and roadmap](docs/KANTI_PRODUCT_HANDOVER.md)
 
+[Weekly inactivity check-in emails](docs/INACTIVITY_EMAILS.md)
+
 Next.js 16, React 19, Supabase Auth/PostgreSQL, Tailwind, and the app's existing custom UI. No shadcn or global state library is installed.
 
 ## Setup
