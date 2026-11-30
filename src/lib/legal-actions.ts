@@ -28,6 +28,13 @@ export async function acceptLegalTerms(
   });
 
   if (error) {
+    console.log("Legal acceptance DB error:", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint
+    });
+
     console.error("Legal acceptance DB error:", {
       code: error.code,
       message: error.message,
