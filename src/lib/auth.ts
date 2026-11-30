@@ -11,6 +11,24 @@ export const session = cache(async () => {
   // Verify the JWT signature, rather than fetching the user record on every view.
   // Membership is still queried for each server request and enforced by RLS.
   const { data, error } = await db.auth.getClaims();
+  const { data: sessionData } = await db.auth.getSession();
+
+  const accessToken = sessionData.session?.access_token;
+
+  const tokenPayload = accessToken
+    ? JSON.parse(Buffer.from(accessToken.split(".")[1], "base64url").toString())
+    : null;
+
+  console.log("[JWT COMPARISON]", {
+    serverTime: new Date().toISOString(),
+    claimsSubject: data?.claims?.sub,
+    tokenSubject: tokenPayload?.sub,
+    claimsIssuedAt: data?.claims?.iat,
+    tokenIssuedAt: tokenPayload?.iat,
+    tokenIssuedAtUTC: tokenPayload?.iat
+      ? new Date(tokenPayload.iat * 1000).toISOString()
+      : null
+  });
   const now = Math.floor(Date.now() / 1000);
   const issuedAt = Number(data?.claims?.iat);
 
