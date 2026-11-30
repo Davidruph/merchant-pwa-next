@@ -22,15 +22,26 @@ export async function acceptLegalTerms(
   const auth = await session();
   if (!auth)
     return { ok: false, error: "Your session expired. Please sign in again." };
-  const { error } = await auth.db
-    .from("legal_acceptances")
-    .insert({ user_id: auth.user.id, version: LEGAL_VERSION });
-  // A retry is successful without modifying the original server timestamp.
-  if (error && error.code !== "23505")
-    return {
-      ok: false,
-      error: "We couldn’t save your acceptance. Please try again."
-    };
+  const { error } = await auth.db.from("legal_acceptances").insert({
+    user_id: auth.user.id,
+    version: LEGAL_VERSION
+  });
+
+  if (error) {
+    console.error("Legal acceptance DB error:", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint
+    });
+
+    if (error.code !== "23505") {
+      return {
+        ok: false,
+        error: "We couldn’t save your acceptance. Please try again."
+      };
+    }
+  }
   revalidatePath("/", "layout");
   return { ok: true };
 }
