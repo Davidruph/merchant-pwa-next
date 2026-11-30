@@ -22,6 +22,18 @@ export async function acceptLegalTerms(
   const auth = await session();
   if (!auth)
     return { ok: false, error: "Your session expired. Please sign in again." };
+
+  const { error: probeError } = await auth.db
+    .from("legal_acceptances")
+    .select("id")
+    .limit(1);
+
+  console.log("[POSTGREST PROBE]", {
+    time: new Date().toISOString(),
+    code: probeError?.code,
+    message: probeError?.message
+  });
+
   const { error } = await auth.db.from("legal_acceptances").insert({
     user_id: auth.user.id,
     version: LEGAL_VERSION
